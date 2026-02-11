@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   Users,
   BookUser,
+  Building,
   Handshake,
   Package,
   ShoppingCart,
@@ -37,6 +38,7 @@ export function AppSidebar() {
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/dashboard/leads', icon: Users, label: 'Leads' },
     { href: '/dashboard/contacts', icon: BookUser, label: 'Contacts' },
+    { href: '/dashboard/accounts', icon: Building, label: 'Accounts' },
     { href: '/dashboard/deals', icon: Handshake, label: 'Deals' },
     {
       label: 'Sales',
