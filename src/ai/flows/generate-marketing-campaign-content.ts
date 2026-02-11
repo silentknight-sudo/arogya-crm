@@ -13,7 +13,7 @@ import {z} from 'genkit';
 
 const GenerateMarketingCampaignContentInputSchema = z.object({
   customerSegment: z.string().describe('The target customer segment for the campaign.'),
-  campaignType: z.enum(['email', 'whatsapp']).describe('The type of marketing campaign (email or WhatsApp).'),
+  campaignType: z.enum(['email', 'whatsapp', 'meta']).describe('The type of marketing campaign (email, WhatsApp, or Meta).'),
   productName: z.string().describe('The name of the Arogya Bio product being promoted.'),
   campaignObjective: z.string().describe('The objective of the marketing campaign (e.g., increase sales, promote awareness).'),
   keywords: z.string().describe('Relevant keywords to include in the content, separated by commas.'),

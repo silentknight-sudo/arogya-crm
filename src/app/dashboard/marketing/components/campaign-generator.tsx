@@ -30,7 +30,7 @@ import { BotMessageSquare, Loader2, Sparkles } from 'lucide-react';
 
 const formSchema = z.object({
   customerSegment: z.string().min(1, 'Customer segment is required.'),
-  campaignType: z.enum(['email', 'whatsapp']),
+  campaignType: z.enum(['email', 'whatsapp', 'meta']),
   productName: z.string().min(1, 'Product name is required.'),
   campaignObjective: z.string().min(1, 'Campaign objective is required.'),
   keywords: z.string().min(1, 'Please provide some keywords.'),
@@ -133,6 +133,7 @@ export function CampaignGenerator() {
                       <SelectContent>
                         <SelectItem value="email">Email</SelectItem>
                         <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                        <SelectItem value="meta">Meta (Facebook/Instagram)</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
