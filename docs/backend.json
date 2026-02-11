@@ -550,7 +550,7 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles. This is also where you check the existance of an User.",
+          "description": "Stores user profiles. Managed by Super Admins.",
           "params": [
             {
               "name": "userId",
@@ -711,5 +711,3 @@
     "reasoning": "The Firestore data structure is designed to support ArogyaCRM's requirements for role-based access, lead/contact/deal management, product/inventory/order management, marketing automation, and customer support. The structure prioritizes authorization independence, clarity, and scalability.\n\n**Authorization Independence:**  The design denormalizes authorization data (specifically the `assignedTo` field in entities like Leads, Contacts, Accounts, Deals, and Tickets) to avoid `get()` calls in security rules. This allows atomic operations (transactions/batches) and simplifies security rules.\n\n**Structural Segregation:** Data with different security requirements is separated into different collections, promoting a homogeneous security posture and making rules easier to manage.  For example, user data is stored separately from product data.\n\n**Access Modeling:**  Path-based ownership is used where applicable (`/users/{userId}/...`) to represent User 1:N relationships.  The Membership Map pattern is not required given the 1:N relationships enforced. Global roles are handled through the presence of a User document in the `/users/{userId}` collection, which can be checked in security rules.\n\n**QAPs (Rules are not Filters):**  The structure facilitates secure `list` operations by ensuring that security rules can authorize access based on the path and denormalized authorization data.  For example, listing Leads under a specific assigned user is secured by the path `/users/{userId}/leads/{leadId}` and checking `request.auth.uid == userId` in the security rule. This ensures the listing is secured and the rules are not used as filters.\n\n**Invariants:** The structure supports ownership integrity through the use of `assignedTo` fields. Timestamps (`createdAt`, `updatedAt`) can be enforced via security rules on document creation and updates. Denormalized data (`assignedTo`) can be enforced via onCreate and onUpdate cloud functions."
   }
 }
-
-    

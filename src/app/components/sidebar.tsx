@@ -27,6 +27,7 @@ import {
   BarChart,
   Settings,
   BotMessageSquare,
+  UserCog,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -63,6 +64,16 @@ export function AppSidebar() {
     },
   ];
 
+  const adminMenuItems = [
+    {
+        label: 'Administration',
+        isGroup: true,
+        items: [
+            { href: '/dashboard/user-management', icon: UserCog, label: 'User Management' },
+        ],
+    },
+  ];
+
   const rolePermissions: Record<string, string[]> = {
     'Sales Manager': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/analytics'],
     'Sales Executive': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders'],
@@ -74,22 +85,28 @@ export function AppSidebar() {
 
   const getVisibleMenuItems = (role?: string) => {
       if (!role) return [];
-      if (role === 'Admin' || role === 'Super Admin') return allMenuItems;
+      
+      let baseItems: any[] = [];
+      if (role === 'Super Admin') {
+          baseItems = [...allMenuItems, ...adminMenuItems];
+      } else if (role === 'Admin') {
+          baseItems = allMenuItems;
+      } else {
+        const allowedPaths = rolePermissions[role] || [];
+        const filterItem = (item: any) => allowedPaths.includes(item.href);
 
-      const allowedPaths = rolePermissions[role] || [];
-
-      const filterItem = (item: any) => allowedPaths.includes(item.href);
-
-      return allMenuItems.map((item: any) => {
-          if (item.isGroup) {
-              const filteredSubItems = item.items?.filter(filterItem);
-              if (filteredSubItems && filteredSubItems.length > 0) {
-                  return { ...item, items: filteredSubItems };
-              }
-              return null;
-          }
-          return filterItem(item) ? item : null;
-      }).filter(Boolean);
+        baseItems = allMenuItems.map((item: any) => {
+            if (item.isGroup) {
+                const filteredSubItems = item.items?.filter(filterItem);
+                if (filteredSubItems && filteredSubItems.length > 0) {
+                    return { ...item, items: filteredSubItems };
+                }
+                return null;
+            }
+            return filterItem(item) ? item : null;
+        }).filter(Boolean);
+      }
+      return baseItems;
   }
 
   const menuItems = getVisibleMenuItems(user?.role);
@@ -109,7 +126,7 @@ export function AppSidebar() {
               <SidebarGroup key={index}>
                 <SidebarGroupLabel>{item.label}</SidebarGroupLabel>
                 <SidebarGroupContent>
-                  {item.items?.map((subItem) => (
+                  {item.items?.map((subItem: any) => (
                     <SidebarMenuItem key={subItem.href}>
                       <SidebarMenuButton
                         asChild
@@ -165,5 +182,3 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
-
-    
