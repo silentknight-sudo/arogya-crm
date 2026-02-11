@@ -50,7 +50,6 @@ export function AppSidebar() {
         { href: '/dashboard/products', icon: Package, label: 'Products' },
         { href: '/dashboard/orders', icon: ShoppingCart, label: 'Orders' },
         { href: '/dashboard/inventory', icon: Warehouse, label: 'Inventory' },
-        { href: '/dashboard/finance', icon: CircleDollarSign, label: 'Finance' },
       ],
     },
     {
@@ -60,6 +59,13 @@ export function AppSidebar() {
         { href: '/dashboard/marketing', icon: Megaphone, label: 'Marketing' },
         { href: '/dashboard/support', icon: LifeBuoy, label: 'Support' },
         { href: '/dashboard/analytics', icon: BarChart, label: 'Analytics' },
+      ],
+    },
+     {
+      label: 'Management',
+      isGroup: true,
+      items: [
+          { href: '/dashboard/finance', icon: CircleDollarSign, label: 'Finance' },
       ],
     },
   ];
@@ -75,8 +81,8 @@ export function AppSidebar() {
   ];
 
   const rolePermissions: Record<string, string[]> = {
-    'Sales Manager': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/analytics'],
-    'Sales Executive': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders'],
+    'Sales Manager': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/analytics', '/dashboard/support'],
+    'Sales Executive': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/support'],
     'Marketing Manager': ['/dashboard', '/dashboard/marketing', '/dashboard/analytics', '/dashboard/leads', '/dashboard/contacts'],
     'Customer Support Agent': ['/dashboard', '/dashboard/support', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/orders'],
     'Finance Manager': ['/dashboard', '/dashboard/finance', '/dashboard/orders', '/dashboard/deals', '/dashboard/analytics'],
@@ -121,9 +127,9 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {menuItems.map((item, index) =>
+          {menuItems.map((item) =>
             item.isGroup ? (
-              <SidebarGroup key={index}>
+              <SidebarGroup key={item.label}>
                 <SidebarGroupLabel>{item.label}</SidebarGroupLabel>
                 <SidebarGroupContent>
                   {item.items?.map((subItem: any) => (

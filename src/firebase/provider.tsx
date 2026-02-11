@@ -102,15 +102,16 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
         const docSnap = await getDoc(userRef);
         if (!docSnap.exists()) {
           // Profile doesn't exist, so create it with a default role.
-          const newUserProfile: UserProfile = {
-            email: user.email!,
+          const newUserProfile: Omit<UserProfile, 'id'> = {
+            email: user.email || "",
             displayName: user.displayName || user.email?.split('@')[0] || 'New User',
             role: 'Sales Executive', // Sensible default for a new user in a CRM
             disabled: false,
+            photoURL: user.photoURL || undefined,
           };
           
-          if (user.photoURL) {
-            newUserProfile.photoURL = user.photoURL;
+          if (!user.photoURL) {
+            delete newUserProfile.photoURL;
           }
 
           // Use a non-blocking write. We don't need to wait for this to complete
@@ -197,15 +198,9 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-type MemoFirebase <T> = T & {__memo?: boolean};
-
-export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T | (MemoFirebase<T>) {
-  const memoized = useMemo(factory, deps);
-  
-  if(typeof memoized !== 'object' || memoized === null) return memoized;
-  (memoized as MemoFirebase<T>).__memo = true;
-  
-  return memoized;
+export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(factory, deps);
 }
 
 /**

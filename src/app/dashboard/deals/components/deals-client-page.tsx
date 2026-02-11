@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { AddDealDialog } from './add-deal-dialog';
 import { Deal, Account } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate, formatCurrency } from '@/lib/utils';
 
 export function DealsClientPage() {
   const { user } = useAppUser();
@@ -40,20 +41,6 @@ export function DealsClientPage() {
   const getAccountName = (accountId: string) => {
     if (!accounts) return '...';
     return accounts.find(acc => acc.id === accountId)?.name || 'N/A';
-  }
-
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   }
 
   const isLoading = isLoadingDeals || isLoadingAccounts;
@@ -137,5 +124,3 @@ export function DealsClientPage() {
     </>
   );
 }
-
-    

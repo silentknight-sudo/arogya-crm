@@ -20,6 +20,7 @@ import {
     Card,
     CardContent,
   } from '@/components/ui/card';
+import { formatDate, formatCurrency } from '@/lib/utils';
 
 export function ProductsClientPage() {
   const firestore = useFirestore();
@@ -32,20 +33,6 @@ export function ProductsClientPage() {
   }, [firestore]);
 
   const { data: products, isLoading, error } = useCollection<Product>(productsQuery);
-  
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
-  
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-  }
 
   const canAdd = user?.role === 'Inventory Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
@@ -120,5 +107,3 @@ export function ProductsClientPage() {
     </>
   );
 }
-
-    

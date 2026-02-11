@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Product } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
 
 export function InventoryClientPage() {
   const firestore = useFirestore();
@@ -25,10 +26,6 @@ export function InventoryClientPage() {
   }, [firestore]);
 
   const { data: products, isLoading, error } = useCollection<Product>(productsQuery);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-  };
 
   const getStatusBadge = (stock?: number) => {
     const stockLevel = stock ?? 0;
@@ -97,4 +94,3 @@ export function InventoryClientPage() {
     </Card>
   );
 }
-    

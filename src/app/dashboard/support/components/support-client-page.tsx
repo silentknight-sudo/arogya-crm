@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { AddTicketDialog } from './add-ticket-dialog';
 import { Ticket, Contact } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate } from '@/lib/utils';
 
 export function SupportClientPage() {
   const { user } = useAppUser();
@@ -55,16 +56,6 @@ export function SupportClientPage() {
     return contact ? `${contact.firstName} ${contact.lastName}` : 'N/A';
   }
 
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
-
   const getPriorityBadgeVariant = (priority: 'High' | 'Medium' | 'Low') => {
     switch (priority) {
       case 'High':
@@ -79,7 +70,7 @@ export function SupportClientPage() {
 
   const isLoading = isLoadingTickets || isLoadingContacts;
   const error = ticketsError || contactsError;
-  const canAdd = user?.role === 'Customer Support Agent' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Customer Support Agent' || user?.role === 'Admin' || user?.role === 'Super Admin' || user?.role === 'Sales Executive' || user?.role === 'Sales Manager';
 
   return (
     <>

@@ -77,10 +77,10 @@ export default function Dashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Customer</TableHead>
-                  <TableHead className="hidden xl:table-column">
+                  <TableHead className="hidden xl:table-cell">
                     Type
                   </TableHead>
-                  <TableHead className="hidden xl:table-column">
+                  <TableHead className="hidden xl:table-cell">
                     Status
                   </TableHead>
                   <TableHead className="hidden md:table-cell lg:table-cell">Date</TableHead>
@@ -95,8 +95,8 @@ export default function Dashboard() {
                       liam@example.com
                     </div>
                   </TableCell>
-                  <TableCell className="hidden xl:table-column">Sale</TableCell>
-                  <TableCell className="hidden xl:table-column">
+                  <TableCell className="hidden xl:table-cell">Sale</TableCell>
+                  <TableCell className="hidden xl:table-cell">
                     <Badge className="text-xs" variant="outline">
                       Approved
                     </Badge>
@@ -113,10 +113,10 @@ export default function Dashboard() {
                         olivia@example.com
                         </div>
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         Refund
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         <Badge className="text-xs" variant="destructive">
                         Declined
                         </Badge>
@@ -133,10 +133,10 @@ export default function Dashboard() {
                         noah@example.com
                         </div>
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         Sale
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         <Badge className="text-xs" variant="outline">
                         Approved
                         </Badge>
@@ -153,10 +153,10 @@ export default function Dashboard() {
                         emma@example.com
                         </div>
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         Subscription
                     </TableCell>
-                    <TableCell className="hidden xl:table-column">
+                    <TableCell className="hidden xl:table-cell">
                         <Badge className="text-xs" variant="outline">
                         Approved
                         </Badge>

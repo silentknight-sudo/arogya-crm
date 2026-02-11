@@ -20,6 +20,7 @@ import {
     Card,
     CardContent,
   } from '@/components/ui/card';
+import { formatDate } from '@/lib/utils';
 
 export function AccountsClientPage() {
   const { user } = useAppUser();
@@ -32,16 +33,6 @@ export function AccountsClientPage() {
   }, [firestore, user]);
 
   const { data: accounts, isLoading, error } = useCollection<Account>(accountsQuery);
-  
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
   
   const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
@@ -120,5 +111,3 @@ export function AccountsClientPage() {
     </>
   );
 }
-
-    

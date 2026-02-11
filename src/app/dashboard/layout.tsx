@@ -7,30 +7,25 @@ import { useAppUser } from "@/hooks/use-app-user";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { useUser } from "@/firebase";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user: appUser } = useAppUser();
-  const { user: authUser, isUserLoading: isAuthLoading } = useUser();
+  const { user: appUser, isLoading } = useAppUser();
   const router = useRouter();
 
   useEffect(() => {
-    // Redirect logic should ONLY depend on the authentication state.
-    // If auth check is done and there's no user, then redirect.
-    if (!isAuthLoading && !authUser) {
+    // If auth/profile loading is finished and there's still no user,
+    // it means they are not logged in or don't have a profile.
+    // In either case, redirect to the login page.
+    if (!isLoading && !appUser) {
       router.replace("/");
     }
-  }, [authUser, isAuthLoading, router]);
+  }, [appUser, isLoading, router]);
 
-  // We are "loading" if the auth state is loading, OR if we are authenticated
-  // but the app user profile (which includes the role) hasn't been resolved yet.
-  // We determine this by checking for the existence of `appUser`.
-  const isLoading = isAuthLoading || !appUser;
-
+  // Show a loader while we are verifying auth and fetching the user profile.
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -38,8 +33,18 @@ export default function DashboardLayout({
       </div>
     );
   }
+  
+  // This is an extra guard. If loading is done and there's no user,
+  // we're about to redirect. Show a loader to prevent flashing of any content.
+  if (!appUser) {
+      return (
+          <div className="flex h-screen w-full items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+      );
+  }
 
-  // If we have a user, render the dashboard.
+  // If we have a user and are not loading, render the dashboard.
   return (
     <SidebarProvider>
         <AppSidebar />

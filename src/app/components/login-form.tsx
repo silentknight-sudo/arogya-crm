@@ -27,32 +27,37 @@ export function LoginForm() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
     setIsSubmitting(true);
     setError(null);
     try {
-        initiateEmailSignIn(auth, email, password);
+        await initiateEmailSignIn(auth, email, password);
+        // On success, the onAuthStateChanged listener in FirebaseProvider will trigger the redirect.
     } catch (e: any) {
-        setError(e.message);
+        if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
+            setError('Invalid email or password. Please try again.');
+        } else {
+            setError('An unexpected error occurred during login.');
+        }
         setIsSubmitting(false);
     }
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
     if (!auth) return;
     setIsSubmitting(true);
     setError(null);
     try {
-        initiateGoogleSignIn(auth);
+        await initiateGoogleSignIn(auth);
     } catch (e: any) {
-        setError(e.message);
+        setError('Failed to sign in with Google. Please try again.');
         setIsSubmitting(false);
     }
   };
 
-  const handlePasswordReset = () => {
+  const handlePasswordReset = async () => {
     if (!email) {
         toast({
             variant: "destructive",
@@ -63,11 +68,19 @@ export function LoginForm() {
     }
     if (!auth) return;
 
-    sendPasswordReset(auth, email);
-    toast({
-        title: "Password Reset Email Sent",
-        description: `If an account exists for ${email}, a password reset link has been sent.`,
-    });
+    try {
+        await sendPasswordReset(auth, email);
+        toast({
+            title: "Password Reset Email Sent",
+            description: `If an account exists for ${email}, a password reset link has been sent.`,
+        });
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to send password reset email.",
+        });
+    }
   }
 
   if (isUserLoading || user) {
@@ -132,5 +145,3 @@ export function LoginForm() {
     </>
   );
 }
-
-    

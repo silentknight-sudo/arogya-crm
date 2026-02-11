@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { AddOrderDialog } from './add-order-dialog';
 import { Order, Contact, Product } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate, formatCurrency } from '@/lib/utils';
 
 export function OrdersClientPage() {
   const { user } = useAppUser();
@@ -49,20 +50,6 @@ export function OrdersClientPage() {
     if (!contacts) return '...';
     const contact = contacts.find(c => c.id === contactId);
     return contact ? `${contact.firstName} ${contact.lastName}` : 'N/A';
-  }
-
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
-  }
-
-  const formatCurrency = (amount: number, currency: string) => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency }).format(amount);
   }
 
   const isLoading = isLoadingOrders || isLoadingContacts || isLoadingProducts;
@@ -147,5 +134,3 @@ export function OrdersClientPage() {
     </>
   );
 }
-
-    

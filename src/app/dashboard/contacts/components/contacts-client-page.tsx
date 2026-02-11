@@ -20,6 +20,7 @@ import {
     Card,
     CardContent,
   } from '@/components/ui/card';
+import { formatDate } from '@/lib/utils';
 
 export function ContactsClientPage() {
   const { user } = useAppUser();
@@ -42,16 +43,6 @@ export function ContactsClientPage() {
   const getAccountName = (accountId: string) => {
     if (!accounts) return '...';
     return accounts.find(acc => acc.id === accountId)?.name || 'N/A';
-  }
-  
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    try {
-      const date = timestamp.toDate();
-      return new Intl.DateTimeFormat('en-US').format(date);
-    } catch (e) {
-      return 'Invalid Date';
-    }
   }
 
   const isLoading = isLoadingContacts || isLoadingAccounts;
@@ -133,5 +124,3 @@ export function ContactsClientPage() {
     </>
   );
 }
-
-    

@@ -10,6 +10,7 @@ import { ChartTooltipContent } from '@/components/ui/chart';
 import { PieChart, Pie, Cell, Legend, FunnelChart, Funnel, LabelList, Tooltip, ResponsiveContainer } from 'recharts';
 import { Users, Handshake, ShoppingCart, BookUser, Loader2 } from 'lucide-react';
 import { useMemo } from 'react';
+import { formatCurrency } from '@/lib/utils';
 
 export function AnalyticsClientPage() {
     const { user } = useAppUser();
@@ -54,10 +55,6 @@ export function AnalyticsClientPage() {
         if (!orders) return 0;
         return orders.reduce((acc, order) => acc + order.totalAmount, 0);
     }, [orders]);
-
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
-    }
     
     const COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)", "var(--color-chart-4)", "var(--color-chart-5)"];
 
@@ -128,5 +125,3 @@ export function AnalyticsClientPage() {
         </div>
     );
 }
-
-    
