@@ -86,4 +86,15 @@ export type Order = {
   invoicePDF?: string;
 };
 
+export type Ticket = {
+  id: string;
+  customerId: string; // Contact ID
+  subject: string;
+  description: string;
+  status: 'Open' | 'In Progress' | 'Closed';
+  priority: 'High' | 'Medium' | 'Low';
+  assignedTo: string; // User ID
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
     

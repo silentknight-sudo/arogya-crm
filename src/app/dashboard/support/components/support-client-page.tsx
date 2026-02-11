@@ -1,0 +1,146 @@
+'use client';
+
+import { useState } from 'react';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { Button } from '@/components/ui/button';
+import { PlusCircle, Loader2 } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { AddTicketDialog } from './add-ticket-dialog';
+import { Ticket, Contact } from '@/lib/types';
+import { Card, CardContent } from '@/components/ui/card';
+
+export function SupportClientPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const [isAddTicketDialogOpen, setIsAddTicketDialogOpen] = useState(false);
+
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'users', user.uid, 'tickets'), orderBy('createdAt', 'desc'));
+  }, [firestore, user]);
+
+  const contactsQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'users', user.uid, 'contacts'), orderBy('firstName', 'asc'));
+  }, [firestore, user]);
+
+  const { data: tickets, isLoading: isLoadingTickets, error: ticketsError } = useCollection<Ticket>(ticketsQuery);
+  const { data: contacts, isLoading: isLoadingContacts, error: contactsError } = useCollection<Contact>(contactsQuery);
+  
+  const getContactName = (contactId: string) => {
+    if (!contacts) return '...';
+    const contact = contacts.find(c => c.id === contactId);
+    return contact ? `${contact.firstName} ${contact.lastName}` : 'N/A';
+  }
+
+  const formatDate = (timestamp: any) => {
+    if (!timestamp) return 'N/A';
+    try {
+      const date = timestamp.toDate();
+      return new Intl.DateTimeFormat('en-US').format(date);
+    } catch (e) {
+      return 'Invalid Date';
+    }
+  }
+
+  const getPriorityBadgeVariant = (priority: 'High' | 'Medium' | 'Low') => {
+    switch (priority) {
+      case 'High':
+        return 'destructive';
+      case 'Medium':
+        return 'secondary';
+      case 'Low':
+      default:
+        return 'outline';
+    }
+  }
+
+  const isLoading = isLoadingTickets || isLoadingContacts;
+  const error = ticketsError || contactsError;
+
+  return (
+    <>
+      <div className="flex justify-end">
+        <Button onClick={() => setIsAddTicketDialogOpen(true)}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Create Ticket
+        </Button>
+      </div>
+      
+      <AddTicketDialog 
+        open={isAddTicketDialogOpen} 
+        onOpenChange={setIsAddTicketDialogOpen}
+        contacts={contacts || []}
+      />
+
+      <Card>
+        <CardContent>
+            <Table>
+            <TableHeader>
+                <TableRow>
+                <TableHead>Subject</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Priority</TableHead>
+                <TableHead className="hidden md:table-cell">Created At</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {isLoading && (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center">
+                    <div className="flex justify-center items-center p-4">
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                        <span className="ml-2">Loading tickets...</span>
+                    </div>
+                    </TableCell>
+                </TableRow>
+                )}
+                {!isLoading && tickets && tickets.length > 0 ? (
+                tickets.map((ticket) => (
+                    <TableRow key={ticket.id}>
+                    <TableCell>
+                        <div className="font-medium">{ticket.subject}</div>
+                    </TableCell>
+                    <TableCell>{getContactName(ticket.customerId)}</TableCell>
+                    <TableCell>
+                        <Badge variant="secondary">{ticket.status}</Badge>
+                    </TableCell>
+                    <TableCell>
+                        <Badge variant={getPriorityBadgeVariant(ticket.priority)}>{ticket.priority}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{formatDate(ticket.createdAt)}</TableCell>
+                    </TableRow>
+                ))
+                ) : (
+                !isLoading && (
+                    <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        No tickets found.
+                    </TableCell>
+                    </TableRow>
+                )
+                )}
+                {error && (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center text-destructive">
+                        There was an issue loading tickets. Ensure you have permission to view this data.
+                    </TableCell>
+                    </TableRow>
+                )}
+            </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
