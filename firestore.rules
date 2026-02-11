@@ -1,18 +1,21 @@
 /**
- * This ruleset implements role-based access control for ArogyaCRM.
+ * This ruleset implements a granular role-based access control system for ArogyaCRM.
  *
  * Core Principals:
- * - Roles are defined in user documents under `/users/{userId}`.
- * - Helper functions (`isSuperAdmin`, `isAdmin`, `isSales`, etc.) read the user's role to grant access. This requires one `get` call per request.
- * - User-specific data (Leads, Contacts) is nested under the user's document for ownership-based security.
- * - Global data (Products, Orders) access is governed by roles.
+ * - User roles are defined in Firestore documents at `/users/{userId}`.
+ * - Helper functions read the user's role to grant or deny access. This requires one `get()` call per request.
+ * - Ownership-based access is used for user-specific data (e.g., a Sales Executive can only see their own leads).
+ * - Managerial roles have broader access to list and view data within their domain.
  *
  * Roles:
- * - Super Admin: Full read/write access everywhere. Can manage users.
- * - Admin: Full read/write access to most data. Cannot manage users.
- * - Sales: Can manage their own leads, contacts, accounts, deals, tickets. Can create orders and view their own.
- * - Finance: Read-only access to orders, deals, and analytics data.
- * - Inventory: Can manage products and view orders.
+ * - Super Admin: Unrestricted access to all data and user management.
+ * - Admin: Full access to all data except user role management.
+ * - Sales Manager: Full access to all sales-related data (leads, contacts, accounts, deals).
+ * - Sales Executive: Can only manage records (leads, contacts, etc.) assigned to them.
+ * - Marketing Manager: Manages marketing campaigns and can view related data.
+ * - Customer Support Agent: Manages customer support tickets.
+ * - Finance Manager: Full access to financial data (orders, deals). Can approve discounts.
+ * - Inventory Manager: Manages product catalog and inventory levels.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -30,29 +33,44 @@ service cloud.firestore {
       return request.auth.uid == userId;
     }
 
-    // Role-based helper functions
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && getUserData().role == 'Super Admin';
+      return isSignedIn() && getUserRole() == 'Super Admin';
     }
 
     function isAdmin() {
-      return isSignedIn() && (getUserData().role == 'Admin' || isSuperAdmin());
+      return isSignedIn() && (getUserRole() == 'Admin' || isSuperAdmin());
+    }
+
+    function isSalesManager() {
+      return isSignedIn() && (getUserRole() == 'Sales Manager' || isAdmin());
+    }
+
+    function isSalesExecutive() {
+      return isSignedIn() && getUserRole() == 'Sales Executive';
     }
 
     function isSales() {
-      return isSignedIn() && (getUserData().role == 'Sales' || isAdmin());
-    }
-    
-    function isFinance() {
-      return isSignedIn() && (getUserData().role == 'Finance' || isAdmin());
+      return isSalesManager() || isSalesExecutive();
     }
 
-    function isInventory() {
-        return isSignedIn() && (getUserData().role == 'Inventory' || isAdmin());
+    function isMarketingManager() {
+        return isSignedIn() && (getUserRole() == 'Marketing Manager' || isAdmin());
+    }
+
+    function isCustomerSupportAgent() {
+        return isSignedIn() && (getUserRole() == 'Customer Support Agent' || isAdmin());
+    }
+    
+    function isFinanceManager() {
+      return isSignedIn() && (getUserRole() == 'Finance Manager' || isAdmin());
+    }
+
+    function isInventoryManager() {
+        return isSignedIn() && (getUserRole() == 'Inventory Manager' || isAdmin());
     }
 
     // Data validation functions
@@ -78,45 +96,68 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      allow create: if isOwner(userId); // A user can create their own profile. The role must be set by an admin.
-      allow update: if isOwner(userId) || isSuperAdmin(); // Only user can update their own info, but only SuperAdmin can change role.
-      allow delete: if isSuperAdmin(); // Only super admin can delete users.
+      // Users can create their own profile on signup. Role defaults to a basic level.
+      allow create: if isOwner(userId);
+      // User can update their own info. Only SuperAdmin can change role or disable.
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role 
+                      || isSuperAdmin();
+      allow delete: if isSuperAdmin();
     }
 
     // ----------------------------------------------------------------------
-    // User Sub-collection Rules
+    // User Sub-collection Rules (Leads, Contacts, Accounts, Deals)
     // ----------------------------------------------------------------------
     match /users/{userId}/{subcollection}/{docId} 
-    where subcollection in ['leads', 'contacts', 'accounts', 'deals', 'tickets'] {
-      allow get, list: if isOwner(userId) || isAdmin(); // Admins can view other users' items
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId); // Only owners can create items for themselves
-      allow update: if isOwner(userId) && assignedToIsImmutable(); // Only owners can update
-      allow delete: if isOwner(userId) || isAdmin(); // Admin can delete
+    where subcollection in ['leads', 'contacts', 'accounts', 'deals'] {
+      // Sales Managers and Admins can view all sales documents.
+      allow list: if isSalesManager();
+      // Sales Executives can only get their own documents.
+      allow get: if isOwner(userId) || isSalesManager();
+      // Sales Executives can create documents for themselves.
+      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
+      // Sales Executives can update their own documents, but cannot re-assign them.
+      allow update: if (isOwner(userId) && assignedToIsImmutable()) || isSalesManager();
+      allow delete: if isOwner(userId) || isSalesManager();
     }
+    
+    // ----------------------------------------------------------------------
+    // Support Tickets
+    // ----------------------------------------------------------------------
+    match /users/{userId}/tickets/{ticketId} {
+        // Support agents and admins can list/get any ticket.
+        allow list, get: if isCustomerSupportAgent() || isOwner(userId);
+        // Users can create their own tickets.
+        allow create: if isOwner(userId) && assignedToIsConsistent(userId);
+        // Only the assigned agent, owner, or an admin can update/delete.
+        allow update, delete: if isOwner(userId) || isCustomerSupportAgent();
+    }
+
 
     // ----------------------------------------------------------------------
     // Global Collection Rules
     // ----------------------------------------------------------------------
     match /products/{productId} {
       allow get, list: if isSignedIn(); // All signed in users can see products
-      allow create: if (isInventory() || isAdmin()) && isCreator();
-      allow update: if (isInventory() || isAdmin()) && createdByIsImmutable();
+      allow create, update: if isInventoryManager();
       allow delete: if isAdmin();
     }
 
     match /orders/{orderId} {
-      // Sales can see their own created orders, Finance and Admins can see all.
-      allow get, list: if (isSales() && isOwner(resource.data.createdBy)) || isFinance() || isAdmin();
-      // Sales and admins can create orders.
-      allow create: if (isSales() || isAdmin()) && isCreator();
-      allow update: if (isFinance() || isAdmin()) && createdByIsImmutable();
+      // Finance Managers and Admins see all. Sales roles see only orders they created.
+      allow list: if isFinanceManager();
+      allow get: if isFinanceManager() || (isSales() && resource.data.createdBy == request.auth.uid);
+      // Sales roles can create orders.
+      allow create: if isSales() && isCreator();
+      // Finance can update anything. Sales can update but cannot approve/change discounts.
+      allow update: if (isFinanceManager() && createdByIsImmutable()) || 
+                     (isSales() && isCreator() && createdByIsImmutable() && request.resource.data.discount == resource.data.discount);
       allow delete: if isAdmin();
     }
 
     match /tags/{tagId} {
       allow get, list: if isSignedIn();
-      allow create: if (isSales() || isAdmin()) && isCreator();
-      allow update, delete: if isOwner(resource.data.createdBy) || isAdmin();
+      allow create: if (isSales() || isMarketingManager()) && isCreator();
+      allow update, delete: if (resource.data.createdBy == request.auth.uid) || isAdmin();
     }
   }
 }

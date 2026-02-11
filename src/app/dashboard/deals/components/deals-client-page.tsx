@@ -58,7 +58,7 @@ export function DealsClientPage() {
 
   const isLoading = isLoadingDeals || isLoadingAccounts;
   const error = dealsError || accountsError;
-  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

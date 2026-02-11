@@ -47,7 +47,7 @@ export function ProductsClientPage() {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   }
 
-  const canAdd = user?.role === 'Inventory' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Inventory Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

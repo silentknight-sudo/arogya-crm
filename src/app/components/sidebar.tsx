@@ -10,6 +10,7 @@ import {
   SidebarMenuButton,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarGroupContent,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -42,7 +43,7 @@ export function AppSidebar() {
     { href: '/dashboard/accounts', icon: Building, label: 'Accounts' },
     { href: '/dashboard/deals', icon: Handshake, label: 'Deals' },
     {
-      label: 'Sales',
+      label: 'Sales & Inventory',
       isGroup: true,
       items: [
         { href: '/dashboard/products', icon: Package, label: 'Products' },
@@ -63,9 +64,12 @@ export function AppSidebar() {
   ];
 
   const rolePermissions: Record<string, string[]> = {
-    'Sales': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/support', '/dashboard/marketing', '/dashboard/analytics'],
-    'Finance': ['/dashboard', '/dashboard/orders', '/dashboard/analytics', '/dashboard/deals', '/dashboard/finance'],
-    'Inventory': ['/dashboard', '/dashboard/products', '/dashboard/orders', '/dashboard/inventory'],
+    'Sales Manager': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/analytics'],
+    'Sales Executive': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders'],
+    'Marketing Manager': ['/dashboard', '/dashboard/marketing', '/dashboard/analytics', '/dashboard/leads', '/dashboard/contacts'],
+    'Customer Support Agent': ['/dashboard', '/dashboard/support', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/orders'],
+    'Finance Manager': ['/dashboard', '/dashboard/finance', '/dashboard/orders', '/dashboard/deals', '/dashboard/analytics'],
+    'Inventory Manager': ['/dashboard', '/dashboard/inventory', '/dashboard/products', '/dashboard/orders'],
   };
 
   const getVisibleMenuItems = (role?: string) => {

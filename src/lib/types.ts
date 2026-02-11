@@ -4,7 +4,7 @@ export type UserProfile = {
   id: string;
   email: string;
   displayName: string;
-  role: 'Super Admin' | 'Admin' | 'Sales' | 'Finance' | 'Inventory';
+  role: 'Super Admin' | 'Admin' | 'Sales Manager' | 'Sales Executive' | 'Marketing Manager' | 'Customer Support Agent' | 'Finance Manager' | 'Inventory Manager';
   photoURL?: string;
   phoneNumber?: string;
   disabled?: boolean;

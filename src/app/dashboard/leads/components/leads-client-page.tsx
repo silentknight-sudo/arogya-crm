@@ -40,7 +40,7 @@ export function LeadsClientPage() {
     }
   }
 
-  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

@@ -67,7 +67,7 @@ export function SupportClientPage() {
 
   const isLoading = isLoadingTickets || isLoadingContacts;
   const error = ticketsError || contactsError;
-  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Customer Support Agent' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

@@ -56,7 +56,7 @@ export function ContactsClientPage() {
 
   const isLoading = isLoadingContacts || isLoadingAccounts;
   const error = contactsError || accountsError;
-  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

@@ -67,7 +67,7 @@ export function OrdersClientPage() {
 
   const isLoading = isLoadingOrders || isLoadingContacts || isLoadingProducts;
   const error = ordersError || contactsError || productsError;
-  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
+  const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>

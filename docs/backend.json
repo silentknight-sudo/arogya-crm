@@ -22,7 +22,16 @@
         "role": {
           "type": "string",
           "description": "User's role in the system.",
-          "enum": ["Super Admin", "Admin", "Sales", "Finance", "Inventory"]
+          "enum": [
+            "Super Admin",
+            "Admin",
+            "Sales Manager",
+            "Sales Executive",
+            "Marketing Manager",
+            "Customer Support Agent",
+            "Finance Manager",
+            "Inventory Manager"
+          ]
         },
         "photoURL": {
           "type": "string",
@@ -529,7 +538,7 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
