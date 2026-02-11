@@ -106,9 +106,13 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
             email: user.email!,
             displayName: user.displayName || user.email?.split('@')[0] || 'New User',
             role: 'Sales Executive', // Sensible default for a new user in a CRM
-            photoURL: user.photoURL || undefined,
             disabled: false,
           };
+          
+          if (user.photoURL) {
+            newUserProfile.photoURL = user.photoURL;
+          }
+
           // Use a non-blocking write. We don't need to wait for this to complete
           // for the UI to proceed. The `useAppUser` hook will pick up the new
           // document in real-time.
@@ -213,5 +217,3 @@ export const useUser = (): UserHookResult => { // Renamed from useAuthUser
   const { user, isUserLoading, userError } = useFirebase(); // Leverages the main hook
   return { user, isUserLoading, userError };
 };
-
-    
