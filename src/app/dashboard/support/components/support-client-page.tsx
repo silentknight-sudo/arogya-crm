@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -19,7 +20,7 @@ import { Ticket, Contact } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function SupportClientPage() {
-  const { user } = useUser();
+  const { user } = useAppUser();
   const firestore = useFirestore();
   const [isAddTicketDialogOpen, setIsAddTicketDialogOpen] = useState(false);
 
@@ -66,14 +67,17 @@ export function SupportClientPage() {
 
   const isLoading = isLoadingTickets || isLoadingContacts;
   const error = ticketsError || contactsError;
+  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setIsAddTicketDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create Ticket
-        </Button>
+        {canAdd && (
+          <Button onClick={() => setIsAddTicketDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Ticket
+          </Button>
+        )}
       </div>
       
       <AddTicketDialog 
@@ -144,3 +148,5 @@ export function SupportClientPage() {
     </>
   );
 }
+
+    

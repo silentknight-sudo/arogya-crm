@@ -10,7 +10,6 @@ import {
   SidebarMenuButton,
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarGroupContent,
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
@@ -30,11 +29,13 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useAppUser } from '@/hooks/use-app-user';
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { user } = useAppUser();
 
-  const menuItems = [
+  const allMenuItems = [
     { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/dashboard/leads', icon: Users, label: 'Leads' },
     { href: '/dashboard/contacts', icon: BookUser, label: 'Contacts' },
@@ -60,6 +61,35 @@ export function AppSidebar() {
       ],
     },
   ];
+
+  const rolePermissions: Record<string, string[]> = {
+    'Sales': ['/dashboard', '/dashboard/leads', '/dashboard/contacts', '/dashboard/accounts', '/dashboard/deals', '/dashboard/orders', '/dashboard/support', '/dashboard/marketing', '/dashboard/analytics'],
+    'Finance': ['/dashboard', '/dashboard/orders', '/dashboard/analytics', '/dashboard/deals', '/dashboard/finance'],
+    'Inventory': ['/dashboard', '/dashboard/products', '/dashboard/orders', '/dashboard/inventory'],
+  };
+
+  const getVisibleMenuItems = (role?: string) => {
+      if (!role) return [];
+      if (role === 'Admin' || role === 'Super Admin') return allMenuItems;
+
+      const allowedPaths = rolePermissions[role] || [];
+
+      const filterItem = (item: any) => allowedPaths.includes(item.href);
+
+      return allMenuItems.map((item: any) => {
+          if (item.isGroup) {
+              const filteredSubItems = item.items?.filter(filterItem);
+              if (filteredSubItems && filteredSubItems.length > 0) {
+                  return { ...item, items: filteredSubItems };
+              }
+              return null;
+          }
+          return filterItem(item) ? item : null;
+      }).filter(Boolean);
+  }
+
+  const menuItems = getVisibleMenuItems(user?.role);
+
 
   return (
     <Sidebar>
@@ -131,3 +161,5 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+    

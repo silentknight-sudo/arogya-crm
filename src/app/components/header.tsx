@@ -17,11 +17,12 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { placeholderImages } from '@/lib/placeholder-images';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { useRouter } from 'next/navigation';
 
 export function AppHeader() {
-  const { user } = useUser();
+  const { user } = useAppUser();
   const auth = useAuth();
   const router = useRouter();
   const userAvatar = placeholderImages.find(p => p.id === 'user-avatar');
@@ -75,3 +76,5 @@ export function AppHeader() {
     </header>
   );
 }
+
+    

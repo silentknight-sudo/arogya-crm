@@ -1,6 +1,7 @@
 'use client';
 
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query } from 'firebase/firestore';
 import { Lead, Deal, Order, Contact } from '@/lib/types';
 import { StatCard } from '@/app/components/stat-card';
@@ -11,8 +12,12 @@ import { Users, Handshake, ShoppingCart, BookUser, Loader2 } from 'lucide-react'
 import { useMemo } from 'react';
 
 export function AnalyticsClientPage() {
-    const { user } = useUser();
+    const { user } = useAppUser();
     const firestore = useFirestore();
+
+    // Note: For non-admin roles, these queries will only return data they have access to,
+    // which might be limited to their own documents. The charts will reflect this.
+    // A true multi-tenant analytics view would require more complex queries or data aggregation.
 
     const leadsQuery = useMemoFirebase(() => !firestore || !user ? null : query(collection(firestore, 'users', user.uid, 'leads')), [firestore, user]);
     const dealsQuery = useMemoFirebase(() => !firestore || !user ? null : query(collection(firestore, 'users', user.uid, 'deals')), [firestore, user]);
@@ -123,3 +128,5 @@ export function AnalyticsClientPage() {
         </div>
     );
 }
+
+    

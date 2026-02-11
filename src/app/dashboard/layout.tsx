@@ -3,7 +3,7 @@
 import { AppSidebar } from "@/app/components/sidebar";
 import { AppHeader } from "@/app/components/header";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { useUser } from "@/firebase";
+import { useAppUser } from "@/hooks/use-app-user";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
@@ -13,16 +13,16 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isUserLoading } = useUser();
+  const { user, isLoading } = useAppUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (!isLoading && !user) {
       router.replace("/");
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isLoading, router]);
 
-  if (isUserLoading || !user) {
+  if (isLoading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -42,3 +42,5 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
+
+    

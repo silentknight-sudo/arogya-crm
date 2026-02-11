@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -19,7 +20,7 @@ import { Order, Contact, Product } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function OrdersClientPage() {
-  const { user } = useUser();
+  const { user } = useAppUser();
   const firestore = useFirestore();
   const [isAddOrderDialogOpen, setIsAddOrderDialogOpen] = useState(false);
 
@@ -30,6 +31,8 @@ export function OrdersClientPage() {
 
   const contactsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Admins may need to see all contacts to create orders for any customer
+    // For now, we limit to the user's own contacts. This could be expanded.
     return query(collection(firestore, 'users', user.uid, 'contacts'), orderBy('firstName', 'asc'));
   }, [firestore, user]);
 
@@ -64,14 +67,17 @@ export function OrdersClientPage() {
 
   const isLoading = isLoadingOrders || isLoadingContacts || isLoadingProducts;
   const error = ordersError || contactsError || productsError;
+  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setIsAddOrderDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create Order
-        </Button>
+        {canAdd && (
+          <Button onClick={() => setIsAddOrderDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Order
+          </Button>
+        )}
       </div>
       
       <AddOrderDialog 
@@ -141,4 +147,5 @@ export function OrdersClientPage() {
     </>
   );
 }
+
     

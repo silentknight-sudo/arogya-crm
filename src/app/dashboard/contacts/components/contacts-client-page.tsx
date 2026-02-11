@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -21,7 +22,7 @@ import {
   } from '@/components/ui/card';
 
 export function ContactsClientPage() {
-  const { user } = useUser();
+  const { user } = useAppUser();
   const firestore = useFirestore();
   const [isAddContactDialogOpen, setIsAddContactDialogOpen] = useState(false);
 
@@ -55,14 +56,17 @@ export function ContactsClientPage() {
 
   const isLoading = isLoadingContacts || isLoadingAccounts;
   const error = contactsError || accountsError;
+  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setIsAddContactDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Contact
-        </Button>
+        {canAdd && (
+          <Button onClick={() => setIsAddContactDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Contact
+          </Button>
+        )}
       </div>
       
       <AddContactDialog 
@@ -129,3 +133,5 @@ export function ContactsClientPage() {
     </>
   );
 }
+
+    

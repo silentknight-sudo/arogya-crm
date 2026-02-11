@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -19,7 +20,7 @@ import { Deal, Account } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 
 export function DealsClientPage() {
-  const { user } = useUser();
+  const { user } = useAppUser();
   const firestore = useFirestore();
   const [isAddDealDialogOpen, setIsAddDealDialogOpen] = useState(false);
 
@@ -57,14 +58,17 @@ export function DealsClientPage() {
 
   const isLoading = isLoadingDeals || isLoadingAccounts;
   const error = dealsError || accountsError;
+  const canAdd = user?.role === 'Sales' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setIsAddDealDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Deal
-        </Button>
+        {canAdd && (
+          <Button onClick={() => setIsAddDealDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Deal
+          </Button>
+        )}
       </div>
       
       <AddDealDialog 
@@ -133,3 +137,5 @@ export function DealsClientPage() {
     </>
   );
 }
+
+    

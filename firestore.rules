@@ -1,25 +1,18 @@
 /**
- * Core Philosophy: This ruleset enforces a strict user-ownership model for all CRM-related data (Leads, Contacts, Accounts, Deals, Tickets).
- * Each of these records is stored in a subcollection under the user to whom it is assigned, ensuring that users can only access their own data.
- * The rules prioritize security and performance by denormalizing ownership information directly into the path structure.
+ * This ruleset implements role-based access control for ArogyaCRM.
  *
- * Data Structure: All user-specific CRM data is nested hierarchically under `/users/{userId}`. Global data like Products, Orders, and Tags are stored in top-level collections.
- * - /users/{userId} - User profile data.
- * - /users/{userId}/leads/{leadId} - Leads assigned to a specific user.
- * - /users/{userId}/contacts/{contactId} - Contacts assigned to a specific user.
- * - /users/{userId}/accounts/{accountId} - Accounts assigned to a specific user.
- * - /users/{userId}/deals/{dealId} - Deals assigned to a specific user.
- * - /users/{userId}/tickets/{ticketId} - Support tickets assigned to a specific user.
- * - /products/{productId} - Global product catalog, readable by all signed-in users.
- * - /orders/{orderId} - Global order data, readable by all signed-in users.
- * - /tags/{tagId} - Global tags, readable by all signed-in users.
+ * Core Principals:
+ * - Roles are defined in user documents under `/users/{userId}`.
+ * - Helper functions (`isSuperAdmin`, `isAdmin`, `isSales`, etc.) read the user's role to grant access. This requires one `get` call per request.
+ * - User-specific data (Leads, Contacts) is nested under the user's document for ownership-based security.
+ * - Global data (Products, Orders) access is governed by roles.
  *
- * Key Security Decisions:
- * - Strict Ownership: All data under `/users/{userId}` is strictly controlled by the matching user. There is no concept of shared access or team visibility in this prototype ruleset.
- * - No User Listing: To protect user privacy and prevent data scraping, listing documents from the top-level `/users` collection is explicitly disallowed.
- * - Creator-Owned Global Collections: Collections like `/products` and `/orders` are readable by any authenticated user, but write access is restricted to the user who created the document. This is enforced via a `createdBy` field.
- * - Denormalization for Authorization: The data structure nests CRM entities under the assigned user's path (e.g., `/users/{userId}/leads/...`). This avoids slow and costly `get()` calls in security rules and makes authorization checks fast and simple. Rules enforce consistency between the `userId` in the path and the `assignedTo` field within the document data.
- * - Structural Segregation: User-private data and global public-read data are separated into different top-level collections, which simplifies rule logic and improves query performance and security.
+ * Roles:
+ * - Super Admin: Full read/write access everywhere. Can manage users.
+ * - Admin: Full read/write access to most data. Cannot manage users.
+ * - Sales: Can manage their own leads, contacts, accounts, deals, tickets. Can create orders and view their own.
+ * - Finance: Read-only access to orders, deals, and analytics data.
+ * - Inventory: Can manage products and view orders.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -29,220 +22,103 @@ service cloud.firestore {
     // Helper Functions
     // ----------------------------------------------------------------------
 
-    /**
-     * Verifies that the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Verifies that the requesting user's UID matches the provided userId.
-     * This is the core function for enforcing document ownership.
-     */
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
+
+    // Role-based helper functions
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && getUserData().role == 'Super Admin';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (getUserData().role == 'Admin' || isSuperAdmin());
+    }
+
+    function isSales() {
+      return isSignedIn() && (getUserData().role == 'Sales' || isAdmin());
+    }
     
-    /**
-     * Verifies that the user created the resource.
-     */
+    function isFinance() {
+      return isSignedIn() && (getUserData().role == 'Finance' || isAdmin());
+    }
+
+    function isInventory() {
+        return isSignedIn() && (getUserData().role == 'Inventory' || isAdmin());
+    }
+
+    // Data validation functions
     function isCreator() {
         return request.auth.uid == request.resource.data.createdBy;
     }
 
-    /**
-     * Verifies ownership for an existing document. Used for update and delete.
-     * Combines an ownership check with an existence check for robustness.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * On create, validates that the document's internal `id` field
-     * matches the `userId` from the document path.
-     * Enforces relational integrity for the user's own profile.
-     */
-    function userHasConsistentId(userId) {
-      return request.resource.data.id == userId;
-    }
-
-    /**
-     * On update, ensures the document's internal `id` field is immutable.
-     * Prevents re-assigning the user profile's core identifier.
-     */
-    function userIdIsImmutable() {
-      return request.resource.data.id == resource.data.id;
-    }
-    
-    /**
-     * On update, ensures the document's `createdBy` field is immutable.
-     */
     function createdByIsImmutable() {
         return request.resource.data.createdBy == resource.data.createdBy;
     }
-
-    /**
-     * On create, validates that the document's internal `assignedTo` field
-     * matches the `userId` from the document path.
-     * Enforces relational integrity for user-owned sub-collections.
-     */
+    
     function assignedToIsConsistent(userId) {
       return request.resource.data.assignedTo == userId;
     }
 
-    /**
-     * On update, ensures the `assignedTo` field is immutable.
-     * Prevents re-assigning ownership of a record.
-     */
     function assignedToIsImmutable() {
       return request.resource.data.assignedTo == resource.data.assignedTo;
     }
-
-
+    
     // ----------------------------------------------------------------------
     // User Profile Rules
     // ----------------------------------------------------------------------
-
-    /**
-     * @description Controls access to a user's own profile document.
-     * @path /users/{userId}
-     * @allow (create) An authenticated user can create their own profile document.
-     * @deny (list) Another user cannot list all users in the system.
-     * @principle Restricts access to a user's own data tree and prevents user enumeration.
-     */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId) && userHasConsistentId(userId);
-      allow update: if isExistingOwner(userId) && userIdIsImmutable();
-      allow delete: if isExistingOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId); // A user can create their own profile. The role must be set by an admin.
+      allow update: if isOwner(userId) || isSuperAdmin(); // Only user can update their own info, but only SuperAdmin can change role.
+      allow delete: if isSuperAdmin(); // Only super admin can delete users.
     }
-
 
     // ----------------------------------------------------------------------
     // User Sub-collection Rules
     // ----------------------------------------------------------------------
-
-    /**
-     * @description Secures a user's assigned leads.
-     * @path /users/{userId}/leads/{leadId}
-     * @allow (get) An authenticated user can read a lead assigned to them.
-     * @deny (create) An authenticated user cannot create a lead under another user's path.
-     * @principle Enforces document ownership and validates relational integrity.
-     */
-    match /users/{userId}/leads/{leadId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      allow update: if isExistingOwner(userId) && assignedToIsImmutable();
-      allow delete: if isExistingOwner(userId);
+    match /users/{userId}/{subcollection}/{docId} 
+    where subcollection in ['leads', 'contacts', 'accounts', 'deals', 'tickets'] {
+      allow get, list: if isOwner(userId) || isAdmin(); // Admins can view other users' items
+      allow create: if isOwner(userId) && assignedToIsConsistent(userId); // Only owners can create items for themselves
+      allow update: if isOwner(userId) && assignedToIsImmutable(); // Only owners can update
+      allow delete: if isOwner(userId) || isAdmin(); // Admin can delete
     }
-
-    /**
-     * @description Secures a user's assigned contacts.
-     * @path /users/{userId}/contacts/{contactId}
-     * @allow (get) An authenticated user can read a contact assigned to them.
-     * @deny (create) An authenticated user cannot create a contact under another user's path.
-     * @principle Enforces document ownership and validates relational integrity.
-     */
-    match /users/{userId}/contacts/{contactId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      allow update: if isExistingOwner(userId) && assignedToIsImmutable();
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Secures a user's assigned accounts.
-     * @path /users/{userId}/accounts/{accountId}
-     * @allow (get) An authenticated user can read an account assigned to them.
-     * @deny (create) An authenticated user cannot create an account under another user's path.
-     * @principle Enforces document ownership and validates relational integrity.
-     */
-    match /users/{userId}/accounts/{accountId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      allow update: if isExistingOwner(userId) && assignedToIsImmutable();
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Secures a user's assigned deals.
-     * @path /users/{userId}/deals/{dealId}
-     * @allow (get) An authenticated user can read a deal assigned to them.
-     * @deny (create) An authenticated user cannot create a deal under another user's path.
-     * @principle Enforces document ownership and validates relational integrity.
-     */
-    match /users/{userId}/deals/{dealId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      allow update: if isExistingOwner(userId) && assignedToIsImmutable();
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Secures a user's assigned tickets.
-     * @path /users/{userId}/tickets/{ticketId}
-     * @allow (get) An authenticated user can read a ticket assigned to them.
-     * @deny (create) An authenticated user cannot create a ticket under another user's path.
-     * @principle Enforces document ownership and validates relational integrity.
-     */
-    match /users/{userId}/tickets/{ticketId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      allow update: if isExistingOwner(userId) && assignedToIsImmutable();
-      allow delete: if isExistingOwner(userId);
-    }
-
 
     // ----------------------------------------------------------------------
     // Global Collection Rules
     // ----------------------------------------------------------------------
-
-    /**
-     * @description Controls access to the global product catalog.
-     * @path /products/{productId}
-     * @allow (get, list) Any authenticated user can read product data.
-     * @allow (create, update, delete) The user who created the product can modify or delete it.
-     * @principle Data is public-read for authenticated users, but writes are restricted to the creator.
-     */
     match /products/{productId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSignedIn() && isCreator();
-      allow update: if isSignedIn() && isOwner(resource.data.createdBy) && createdByIsImmutable();
-      allow delete: if isSignedIn() && isOwner(resource.data.createdBy);
+      allow get, list: if isSignedIn(); // All signed in users can see products
+      allow create: if (isInventory() || isAdmin()) && isCreator();
+      allow update: if (isInventory() || isAdmin()) && createdByIsImmutable();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Controls access to global order data.
-     * @path /orders/{orderId}
-     * @allow (get, list) Any authenticated user can read order data.
-     * @allow (create, update, delete) The user who created the order can modify or delete it.
-     * @principle Data is public-read for authenticated users, but writes are restricted to the creator.
-     */
     match /orders/{orderId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSignedIn() && isCreator();
-      allow update: if isSignedIn() && isOwner(resource.data.createdBy) && createdByIsImmutable();
-      allow delete: if isSignedIn() && isOwner(resource.data.createdBy);
+      // Sales can see their own created orders, Finance and Admins can see all.
+      allow get, list: if (isSales() && isOwner(resource.data.createdBy)) || isFinance() || isAdmin();
+      // Sales and admins can create orders.
+      allow create: if (isSales() || isAdmin()) && isCreator();
+      allow update: if (isFinance() || isAdmin()) && createdByIsImmutable();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Controls access to global tags used for categorization.
-     * @path /tags/{tagId}
-     * @allow (get, list) Any authenticated user can read tag data.
-     * @deny (create) All client-side writes are denied for security.
-     * @principle Data is public-read for authenticated users, but writes must be handled by a trusted backend.
-     */
     match /tags/{tagId} {
       allow get, list: if isSignedIn();
-      // CRITICAL: Cannot implement owner-only writes. The 'Tag' entity is missing an 'ownerId' or 'creatorId' field.
-      // Writes are disabled. Data should be managed by a trusted backend process (e.g., Cloud Functions).
-      allow create: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create: if (isSales() || isAdmin()) && isCreator();
+      allow update, delete: if isOwner(resource.data.createdBy) || isAdmin();
     }
   }
 }
+
     

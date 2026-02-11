@@ -1,5 +1,15 @@
 import { Timestamp } from 'firebase/firestore';
 
+export type UserProfile = {
+  id: string;
+  email: string;
+  displayName: string;
+  role: 'Super Admin' | 'Admin' | 'Sales' | 'Finance' | 'Inventory';
+  photoURL?: string;
+  phoneNumber?: string;
+  disabled?: boolean;
+};
+
 // Based on docs/backend.json
 export type Lead = {
   id: string;
@@ -99,4 +109,13 @@ export type Ticket = {
   updatedAt: Timestamp;
 };
     
+export type Tag = {
+    id: string;
+    name: string;
+    description?: string;
+    createdBy: string;
+    createdAt: Timestamp;
+    updatedAt: Timestamp;
+};
+
     

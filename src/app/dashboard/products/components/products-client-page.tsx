@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
 
 export function ProductsClientPage() {
   const firestore = useFirestore();
+  const { user } = useAppUser();
   const [isAddProductDialogOpen, setIsAddProductDialogOpen] = useState(false);
 
   const productsQuery = useMemoFirebase(() => {
@@ -45,13 +47,17 @@ export function ProductsClientPage() {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
   }
 
+  const canAdd = user?.role === 'Inventory' || user?.role === 'Admin' || user?.role === 'Super Admin';
+
   return (
     <>
       <div className="flex justify-end">
-        <Button onClick={() => setIsAddProductDialogOpen(true)}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Product
-        </Button>
+        {canAdd && (
+          <Button onClick={() => setIsAddProductDialogOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Product
+          </Button>
+        )}
       </div>
       
       <AddProductDialog open={isAddProductDialogOpen} onOpenChange={setIsAddProductDialogOpen} />
@@ -114,4 +120,5 @@ export function ProductsClientPage() {
     </>
   );
 }
+
     
