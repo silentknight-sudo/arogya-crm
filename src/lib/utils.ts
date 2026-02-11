@@ -22,5 +22,9 @@ export const formatDate = (timestamp: any) => {
 }
 
 export const formatCurrency = (amount: number, currency = 'INR') => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat('en-IN', { 
+        style: 'currency', 
+        currency,
+        currencyDisplay: 'symbol' 
+    }).format(amount);
 }
