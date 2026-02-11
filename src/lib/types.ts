@@ -38,3 +38,15 @@ export type Account = {
     createdAt: Timestamp;
     updatedAt: Timestamp;
 };
+
+export type Deal = {
+  id: string;
+  name: string;
+  accountId: string;
+  stage: 'Inquiry' | 'Consultation' | 'Negotiation' | 'Closed';
+  amount: number;
+  closeDate: Timestamp;
+  assignedTo: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
