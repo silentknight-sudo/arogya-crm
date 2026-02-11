@@ -58,6 +58,7 @@ export type Product = {
   batchNumber: string;
   expiryDate: Timestamp;
   price: number;
+  stock?: number;
   pricingTier: string;
   ingredientNotes?: string;
   complianceNotes?: string;
@@ -97,4 +98,5 @@ export type Ticket = {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
+    
     

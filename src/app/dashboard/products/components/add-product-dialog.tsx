@@ -39,6 +39,7 @@ const productSchema = z.object({
   batchNumber: z.string().min(1, 'Batch number is required'),
   expiryDate: z.date({ required_error: 'Expiry date is required' }),
   price: z.coerce.number().min(0, 'Price must be a positive number'),
+  stock: z.coerce.number().min(0, 'Stock cannot be negative').optional(),
   pricingTier: z.string().min(1, 'Pricing tier is required'),
   ingredientNotes: z.string().optional(),
   complianceNotes: z.string().optional(),
@@ -62,6 +63,7 @@ export function AddProductDialog({ open, onOpenChange }: AddProductDialogProps) 
       description: '',
       batchNumber: '',
       price: 0,
+      stock: 0,
       pricingTier: '',
       ingredientNotes: '',
       complianceNotes: '',
@@ -190,13 +192,26 @@ export function AddProductDialog({ open, onOpenChange }: AddProductDialogProps) 
                 )}
               />
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <FormField
                 control={form.control}
                 name="price"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Price (INR)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} disabled={isSubmitting} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="stock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stock Quantity</FormLabel>
                     <FormControl>
                       <Input type="number" {...field} disabled={isSubmitting} />
                     </FormControl>
@@ -265,5 +280,4 @@ export function AddProductDialog({ open, onOpenChange }: AddProductDialogProps) 
     </Dialog>
   );
 }
-
     
