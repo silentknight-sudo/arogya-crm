@@ -19,7 +19,8 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  if (isUserLoading || user) {
+  // If we are still checking the auth state, show a loader.
+  if (isUserLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -27,6 +28,17 @@ export default function LoginPage() {
     );
   }
   
+  // If the auth state is resolved and we have a user, we are about to redirect.
+  // Show a loader to prevent the login form from flashing.
+  if (user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+  
+  // Otherwise, show the login page.
   return (
     <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2">
       <div className="flex items-center justify-center py-12">
@@ -54,5 +66,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    

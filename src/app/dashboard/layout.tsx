@@ -17,12 +17,14 @@ export default function DashboardLayout({
   const router = useRouter();
 
   useEffect(() => {
+    // Only redirect when we are certain all loading is complete and there is no user.
     if (!isLoading && !user) {
       router.replace("/");
     }
   }, [user, isLoading, router]);
 
-  if (isLoading || !user) {
+  // If we are still loading the user's auth state or their profile data, show a loader.
+  if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -30,6 +32,18 @@ export default function DashboardLayout({
     );
   }
 
+  // If loading is finished, but we still don't have a user object, it means
+  // the useEffect is about to redirect. Show a loader to prevent a flash of
+  // broken UI.
+  if (!user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  // If we have a user and are not loading, render the dashboard.
   return (
     <SidebarProvider>
         <AppSidebar />
@@ -42,5 +56,3 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
-
-    
