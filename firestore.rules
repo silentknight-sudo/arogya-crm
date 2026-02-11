@@ -17,7 +17,7 @@
  * Key Security Decisions:
  * - Strict Ownership: All data under `/users/{userId}` is strictly controlled by the matching user. There is no concept of shared access or team visibility in this prototype ruleset.
  * - No User Listing: To protect user privacy and prevent data scraping, listing documents from the top-level `/users` collection is explicitly disallowed.
- * - Read-Only Global Collections: Top-level collections like `/products`, `/orders`, and `/tags` are configured to be readable by any authenticated user. Client-side writes are disabled by default as a security precaution, suggesting that this data should be managed by a trusted backend or admin process.
+ * - Creator-Owned Global Collections: Collections like `/products` and `/orders` are readable by any authenticated user, but write access is restricted to the user who created the document. This is enforced via a `createdBy` field.
  * - Denormalization for Authorization: The data structure nests CRM entities under the assigned user's path (e.g., `/users/{userId}/leads/...`). This avoids slow and costly `get()` calls in security rules and makes authorization checks fast and simple. Rules enforce consistency between the `userId` in the path and the `assignedTo` field within the document data.
  * - Structural Segregation: User-private data and global public-read data are separated into different top-level collections, which simplifies rule logic and improves query performance and security.
  */
@@ -43,6 +43,13 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
+    
+    /**
+     * Verifies that the user created the resource.
+     */
+    function isCreator() {
+        return request.auth.uid == request.resource.data.createdBy;
+    }
 
     /**
      * Verifies ownership for an existing document. Used for update and delete.
@@ -67,6 +74,13 @@ service cloud.firestore {
      */
     function userIdIsImmutable() {
       return request.resource.data.id == resource.data.id;
+    }
+    
+    /**
+     * On update, ensures the document's `createdBy` field is immutable.
+     */
+    function createdByIsImmutable() {
+        return request.resource.data.createdBy == resource.data.createdBy;
     }
 
     /**
@@ -190,32 +204,28 @@ service cloud.firestore {
      * @description Controls access to the global product catalog.
      * @path /products/{productId}
      * @allow (get, list) Any authenticated user can read product data.
-     * @deny (create) All client-side writes are denied for security.
-     * @principle Data is public-read for authenticated users, but writes must be handled by a trusted backend.
+     * @allow (create, update, delete) The user who created the product can modify or delete it.
+     * @principle Data is public-read for authenticated users, but writes are restricted to the creator.
      */
     match /products/{productId} {
       allow get, list: if isSignedIn();
-      // CRITICAL: Cannot implement owner-only writes. The 'Product' entity is missing an 'ownerId' or 'authorId' field.
-      // Writes are disabled. Data should be managed by a trusted backend process (e.g., Cloud Functions).
-      allow create: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create: if isSignedIn() && isCreator();
+      allow update: if isSignedIn() && isOwner(resource.data.createdBy) && createdByIsImmutable();
+      allow delete: if isSignedIn() && isOwner(resource.data.createdBy);
     }
 
     /**
      * @description Controls access to global order data.
      * @path /orders/{orderId}
      * @allow (get, list) Any authenticated user can read order data.
-     * @deny (create, update, delete) All client-side writes are denied for security.
-     * @principle Data is public-read for authenticated users, but writes must be handled by a trusted backend.
+     * @allow (create, update, delete) The user who created the order can modify or delete it.
+     * @principle Data is public-read for authenticated users, but writes are restricted to the creator.
      */
     match /orders/{orderId} {
       allow get, list: if isSignedIn();
-      // The data model for Orders does not specify an owner/assignee.
-      // As a security default, all client-side writes are disabled.
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow create: if isSignedIn() && isCreator();
+      allow update: if isSignedIn() && isOwner(resource.data.createdBy) && createdByIsImmutable();
+      allow delete: if isSignedIn() && isOwner(resource.data.createdBy);
     }
 
     /**
@@ -235,3 +245,4 @@ service cloud.firestore {
     }
   }
 }
+    

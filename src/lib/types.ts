@@ -50,3 +50,40 @@ export type Deal = {
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
+
+export type Product = {
+  id: string;
+  name: string;
+  description?: string;
+  batchNumber: string;
+  expiryDate: Timestamp;
+  price: number;
+  pricingTier: string;
+  ingredientNotes?: string;
+  complianceNotes?: string;
+  createdBy: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+
+export type Order = {
+  id: string;
+  customerId: string; // Contact ID
+  orderDate: Timestamp;
+  totalAmount: number;
+  status: 'Placed' | 'Shipped' | 'Delivered' | 'Cancelled';
+  currency: string;
+  items: { 
+    productId: string; 
+    quantity: number; 
+    price: number 
+  }[];
+  createdBy: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  discount?: number;
+  gst?: number;
+  invoicePDF?: string;
+};
+
+    
