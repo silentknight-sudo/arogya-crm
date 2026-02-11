@@ -108,7 +108,7 @@ export function OrdersClientPage() {
                     <TableCell>
                         <Badge variant="secondary">{order.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right">{formatCurrency(order.totalAmount, order.currency)}</TableCell>
+                    <TableCell className="text-right">{formatCurrency(order.totalAmount)}</TableCell>
                     </TableRow>
                 ))
                 ) : (

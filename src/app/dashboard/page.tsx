@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { StatCard } from '@/app/components/stat-card';
 import { SalesChart } from '@/app/components/sales-chart';
+import { formatCurrency } from '@/lib/utils';
 
 export default function Dashboard() {
   return (
@@ -33,7 +34,7 @@ export default function Dashboard() {
       <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
         <StatCard
           title="Total Revenue"
-          value="₹45,231.89"
+          value={formatCurrency(45231.89)}
           description="+20.1% from last month"
           icon={<CircleDollarSign className="h-4 w-4 text-muted-foreground" />}
         />
@@ -104,7 +105,7 @@ export default function Dashboard() {
                   <TableCell className="hidden md:table-cell lg:table-cell">
                     2023-06-23
                   </TableCell>
-                  <TableCell className="text-right">₹250.00</TableCell>
+                  <TableCell className="text-right">{formatCurrency(250.00)}</TableCell>
                 </TableRow>
                 <TableRow>
                     <TableCell>
@@ -124,7 +125,7 @@ export default function Dashboard() {
                     <TableCell className="hidden md:table-cell lg:table-cell">
                         2023-06-24
                     </TableCell>
-                    <TableCell className="text-right">₹150.00</TableCell>
+                    <TableCell className="text-right">{formatCurrency(150.00)}</TableCell>
                 </TableRow>
                  <TableRow>
                     <TableCell>
@@ -144,7 +145,7 @@ export default function Dashboard() {
                     <TableCell className="hidden md:table-cell lg:table-cell">
                         2023-06-25
                     </TableCell>
-                    <TableCell className="text-right">₹350.00</TableCell>
+                    <TableCell className="text-right">{formatCurrency(350.00)}</TableCell>
                 </TableRow>
                 <TableRow>
                     <TableCell>
@@ -164,7 +165,7 @@ export default function Dashboard() {
                     <TableCell className="hidden md:table-cell lg:table-cell">
                         2023-06-26
                     </TableCell>
-                    <TableCell className="text-right">₹450.00</TableCell>
+                    <TableCell className="text-right">{formatCurrency(450.00)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>

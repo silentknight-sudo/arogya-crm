@@ -47,7 +47,6 @@ const orderSchema = z.object({
     required_error: 'An order date is required.',
   }),
   status: z.enum(['Placed', 'Shipped', 'Delivered', 'Cancelled']),
-  currency: z.string().min(1, 'Currency is required'),
   items: z.array(z.object({
     productId: z.string().min(1, 'Product is required'),
     quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
@@ -73,7 +72,6 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
     defaultValues: {
       customerId: '',
       status: 'Placed',
-      currency: 'INR',
       items: [],
       orderDate: new Date(),
     },
@@ -110,6 +108,7 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
       ...values,
       orderDate: Timestamp.fromDate(values.orderDate),
       totalAmount,
+      currency: 'INR',
       createdBy: user.uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -205,19 +204,6 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
                         <SelectItem value="Cancelled">Cancelled</SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Currency</FormLabel>
-                    <FormControl>
-                      <Input {...field} disabled={isSubmitting} />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
