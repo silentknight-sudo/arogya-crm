@@ -7,23 +7,30 @@ import { useAppUser } from "@/hooks/use-app-user";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
+import { useUser } from "@/firebase";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isLoading } = useAppUser();
+  const { user: appUser } = useAppUser();
+  const { user: authUser, isUserLoading: isAuthLoading } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    // Only redirect when we are certain all loading is complete and there is no user.
-    if (!isLoading && !user) {
+    // Redirect logic should ONLY depend on the authentication state.
+    // If auth check is done and there's no user, then redirect.
+    if (!isAuthLoading && !authUser) {
       router.replace("/");
     }
-  }, [user, isLoading, router]);
+  }, [authUser, isAuthLoading, router]);
 
-  // If we are still loading the user's auth state or their profile data, show a loader.
+  // We are "loading" if the auth state is loading, OR if we are authenticated
+  // but the app user profile (which includes the role) hasn't been resolved yet.
+  // We determine this by checking for the existence of `appUser`.
+  const isLoading = isAuthLoading || !appUser;
+
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -32,18 +39,7 @@ export default function DashboardLayout({
     );
   }
 
-  // If loading is finished, but we still don't have a user object, it means
-  // the useEffect is about to redirect. Show a loader to prevent a flash of
-  // broken UI.
-  if (!user) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
-  }
-
-  // If we have a user and are not loading, render the dashboard.
+  // If we have a user, render the dashboard.
   return (
     <SidebarProvider>
         <AppSidebar />
