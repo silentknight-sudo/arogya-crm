@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2, Pencil, Search } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -16,22 +16,31 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { UserProfile } from '@/lib/types';
 import { EditUserDialog } from './edit-user-dialog';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAppUser, type AppUser } from '@/hooks/use-app-user';
+import { Input } from '@/components/ui/input';
 
 export function UserManagementClientPage() {
   const { user: currentUser } = useAppUser();
   const firestore = useFirestore();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'), orderBy('email', 'asc'));
   }, [firestore]);
 
-  // useCollection returns the data with the `id` property included.
   const { data: users, isLoading, error } = useCollection<UserProfile>(usersQuery);
+
+  const filteredUsers = useMemo(() => {
+    if (!users) return [];
+    return users.filter(user =>
+      (user.displayName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (user.email?.toLowerCase() || '').includes(searchTerm.toLowerCase())
+    );
+  }, [users, searchTerm]);
 
   const handleEditClick = (user: AppUser) => {
     setSelectedUser(user);
@@ -57,6 +66,19 @@ export function UserManagementClientPage() {
       />
 
       <Card>
+        <CardHeader>
+            <CardTitle>All Users</CardTitle>
+            <div className="relative mt-2">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search users by name or email..."
+                    className="w-full rounded-lg bg-muted pl-8 md:w-[300px]"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+        </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
@@ -79,8 +101,8 @@ export function UserManagementClientPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading && users && users.length > 0 ? (
-                users.map((user) => (
+              {!isLoading && filteredUsers.length > 0 ? (
+                filteredUsers.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">{user.displayName}</TableCell>
                     <TableCell>{user.email}</TableCell>
@@ -106,7 +128,7 @@ export function UserManagementClientPage() {
                 !isLoading && (
                   <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
-                      No users found.
+                       {searchTerm ? `No users found for "${searchTerm}".` : 'No users found.'}
                     </TableCell>
                   </TableRow>
                 )
@@ -125,5 +147,3 @@ export function UserManagementClientPage() {
     </>
   );
 }
-
-    

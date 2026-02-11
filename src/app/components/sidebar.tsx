@@ -176,8 +176,8 @@ export function AppSidebar() {
                </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/settings')} tooltip="Settings">
-                  <Link href="#">
+               <SidebarMenuButton asChild isActive={pathname === '/dashboard/settings'} tooltip="Settings">
+                  <Link href="/dashboard/settings">
                      <Settings />
                      <span>Settings</span>
                   </Link>
