@@ -87,11 +87,11 @@ export function AddTicketDialog({ open, onOpenChange, contacts }: AddTicketDialo
     };
     setIsSubmitting(true);
 
-    const ticketsCollection = collection(firestore, 'users', user.uid, 'tickets');
+    const ticketsCollection = collection(firestore, 'tickets');
     
     addDocumentNonBlocking(ticketsCollection, {
         ...values,
-        assignedTo: user.uid,
+        createdBy: user.uid,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
     });

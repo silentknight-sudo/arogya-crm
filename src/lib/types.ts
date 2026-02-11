@@ -11,6 +11,7 @@ export type UserProfile = {
 
 // Based on docs/backend.json
 export type Lead = {
+  id: string;
   firstName: string;
   lastName: string;
   email: string;
@@ -23,6 +24,7 @@ export type Lead = {
 };
 
 export type Contact = {
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
@@ -35,6 +37,7 @@ export type Contact = {
 };
 
 export type Account = {
+    id: string;
     name: string;
     type: string;
     website?: string;
@@ -46,6 +49,7 @@ export type Account = {
 };
 
 export type Deal = {
+  id: string;
   name: string;
   accountId: string;
   stage: 'Inquiry' | 'Consultation' | 'Negotiation' | 'Closed';
@@ -57,6 +61,7 @@ export type Deal = {
 };
 
 export type Product = {
+  id: string;
   name: string;
   description?: string;
   batchNumber: string;
@@ -72,6 +77,7 @@ export type Product = {
 };
 
 export type Order = {
+  id: string;
   customerId: string; // Contact ID
   orderDate: Timestamp;
   totalAmount: number;
@@ -91,22 +97,23 @@ export type Order = {
 };
 
 export type Ticket = {
+  id: string;
   customerId: string; // Contact ID
   subject: string;
   description: string;
   status: 'Open' | 'In Progress' | 'Closed';
   priority: 'High' | 'Medium' | 'Low';
-  assignedTo: string; // User ID
+  assignedTo?: string; // User ID
+  createdBy: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 };
     
 export type Tag = {
+    id: string;
     name: string;
     description?: string;
     createdBy: string;
     createdAt: Timestamp;
     updatedAt: Timestamp;
 };
-
-    

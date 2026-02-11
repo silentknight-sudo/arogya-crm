@@ -33,12 +33,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
     function getUserRole() {
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      if (userDoc != null) {
-        return userDoc.data.role;
-      }
-      return null;
+      // Use .get() to safely access the role property, returning null if it doesn't exist.
+      return getUserData().get('role', null);
     }
 
     function isSuperAdmin() {
@@ -100,7 +101,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
-      // Users can create their own profile on signup. Role defaults to a basic level.
+      // Users can create their own profile on signup. Role MUST be a basic level.
       allow create: if isOwner(userId) && request.resource.data.role == 'Sales Executive';
       // User can update their own info. Only SuperAdmin can change role or disable.
       allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) 
@@ -109,34 +110,36 @@ service cloud.firestore {
     }
 
     // ----------------------------------------------------------------------
-    // User Sub-collection Rules (Leads, Contacts, Accounts, Deals)
+    // User Sub-collection Rules (Granular)
     // ----------------------------------------------------------------------
-    match /users/{userId}/{subcollection}/{docId} 
-    where subcollection in ['leads', 'contacts', 'accounts', 'deals'] {
-      // Sales Managers and Admins can view all sales documents.
-      allow list: if isSalesManager();
-      // Sales Executives can only get their own documents.
-      allow get: if isOwner(userId) || isSalesManager();
-      // Sales Executives can create documents for themselves.
+    match /users/{userId}/leads/{leadId} {
+      allow list, get: if isOwner(userId) && (isSales() || isMarketingManager());
       allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-      // Sales Executives can update their own documents, but cannot re-assign them.
       allow update: if (isOwner(userId) && assignedToIsImmutable()) || isSalesManager();
       allow delete: if isOwner(userId) || isSalesManager();
     }
-    
-    // ----------------------------------------------------------------------
-    // Support Tickets
-    // ----------------------------------------------------------------------
-    match /users/{userId}/tickets/{ticketId} {
-        // Support agents and admins can list/get any ticket.
-        allow list, get: if isCustomerSupportAgent() || isOwner(userId);
-        // Users can create their own tickets.
-        allow create: if isOwner(userId) && assignedToIsConsistent(userId);
-        // Only the assigned agent, owner, or an admin can update/delete.
-        allow update, delete: if isOwner(userId) || isCustomerSupportAgent();
+
+    match /users/{userId}/contacts/{contactId} {
+      allow list, get: if isOwner(userId) && (isSales() || isMarketingManager() || isCustomerSupportAgent());
+      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
+      allow update: if (isOwner(userId) && assignedToIsImmutable()) || isSalesManager() || isCustomerSupportAgent();
+      allow delete: if isOwner(userId) || isSalesManager();
     }
 
+    match /users/{userId}/accounts/{accountId} {
+      allow list, get: if isOwner(userId) && (isSales() || isCustomerSupportAgent());
+      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
+      allow update: if (isOwner(userId) && assignedToIsImmutable()) || isSalesManager() || isCustomerSupportAgent();
+      allow delete: if isOwner(userId) || isSalesManager();
+    }
 
+    match /users/{userId}/deals/{dealId} {
+      allow list, get: if isOwner(userId) && (isSales() || isFinanceManager());
+      allow create: if isOwner(userId) && assignedToIsConsistent(userId);
+      allow update: if (isOwner(userId) && assignedToIsImmutable()) || isSalesManager() || isFinanceManager();
+      allow delete: if isOwner(userId) || isSalesManager();
+    }
+    
     // ----------------------------------------------------------------------
     // Global Collection Rules
     // ----------------------------------------------------------------------
@@ -147,8 +150,8 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      // Finance Managers and Admins see all. Sales roles see only orders they created.
-      allow list: if isFinanceManager();
+      // Finance Managers and Admins see all. Sales roles can also list orders.
+      allow list: if isFinanceManager() || isSales();
       allow get: if isFinanceManager() || (isSales() && resource.data.createdBy == request.auth.uid);
       // Sales roles can create orders.
       allow create: if isSales() && isCreator();
@@ -156,6 +159,19 @@ service cloud.firestore {
       allow update: if (isFinanceManager() && createdByIsImmutable()) || 
                      (isSales() && isCreator() && createdByIsImmutable() && request.resource.data.discount == resource.data.discount);
       allow delete: if isAdmin();
+    }
+    
+    match /tickets/{ticketId} {
+        // Customer Support Agents and Admins can list all tickets.
+        allow list: if isCustomerSupportAgent();
+        // The customer, creator, or a support agent can get a single ticket.
+        allow get: if isCustomerSupportAgent() || request.auth.uid == resource.data.customerId || request.auth.uid == resource.data.createdBy;
+        // Any signed-in user can create a ticket.
+        allow create: if isSignedIn() && isCreator();
+        // The assigned agent or any support agent/admin can update the ticket.
+        allow update: if isCustomerSupportAgent() || request.auth.uid == resource.data.assignedTo;
+        // Only admins can delete tickets.
+        allow delete: if isAdmin();
     }
 
     match /tags/{tagId} {

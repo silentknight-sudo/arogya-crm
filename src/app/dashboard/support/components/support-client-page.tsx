@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAppUser } from '@/hooks/use-app-user';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, where } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
 import {
@@ -24,13 +24,25 @@ export function SupportClientPage() {
   const firestore = useFirestore();
   const [isAddTicketDialogOpen, setIsAddTicketDialogOpen] = useState(false);
 
+  // Support Agents and Admins can see all tickets.
+  // Other roles (if they could access this page) would see tickets they created.
   const ticketsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    return query(collection(firestore, 'users', user.uid, 'tickets'), orderBy('createdAt', 'desc'));
+    const canSeeAll = user.role === 'Customer Support Agent' || user.role === 'Admin' || user.role === 'Super Admin';
+    
+    if (canSeeAll) {
+      return query(collection(firestore, 'tickets'), orderBy('createdAt', 'desc'));
+    }
+    // Fallback for other roles, though sidebar should prevent access.
+    return query(collection(firestore, 'tickets'), where('createdBy', '==', user.uid), orderBy('createdAt', 'desc'));
+
   }, [firestore, user]);
 
   const contactsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Querying all contacts might be necessary for a support agent to find a customer.
+    // However, this would require different rules. For now, we stick to the user's own contacts.
+    // A better implementation might involve a global search function for contacts.
     return query(collection(firestore, 'users', user.uid, 'contacts'), orderBy('firstName', 'asc'));
   }, [firestore, user]);
 
@@ -148,5 +160,3 @@ export function SupportClientPage() {
     </>
   );
 }
-
-    
