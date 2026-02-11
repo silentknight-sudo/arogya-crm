@@ -30,11 +30,15 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return request.auth.uid == userId;
+      return isSignedIn() && request.auth.uid == userId;
     }
 
     function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      if (userDoc != null) {
+        return userDoc.data.role;
+      }
+      return null;
     }
 
     function isSuperAdmin() {
@@ -97,9 +101,9 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
       // Users can create their own profile on signup. Role defaults to a basic level.
-      allow create: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.role == 'Sales Executive';
       // User can update their own info. Only SuperAdmin can change role or disable.
-      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role 
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role) 
                       || isSuperAdmin();
       allow delete: if isSuperAdmin();
     }
@@ -161,5 +165,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
