@@ -35,7 +35,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { UserProfile } from '@/lib/types';
+import type { AppUser } from '@/hooks/use-app-user';
 
 const userManagementSchema = z.object({
   role: z.string().min(1, { message: 'Role is required' }),
@@ -43,7 +43,7 @@ const userManagementSchema = z.object({
 });
 
 type EditUserDialogProps = {
-  user: UserProfile | null;
+  user: AppUser | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -180,3 +180,5 @@ export function EditUserDialog({ user, open, onOpenChange }: EditUserDialogProps
     </Dialog>
   );
 }
+
+    

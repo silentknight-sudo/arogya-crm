@@ -2,9 +2,11 @@
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
+import { Firestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+import type { UserProfile } from '@/lib/types';
+import { setDocumentNonBlocking } from './non-blocking-updates';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -88,6 +90,43 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     );
     return () => unsubscribe(); // Cleanup
   }, [auth]); // Depends on the auth instance
+
+  // Effect to create a user profile document if it doesn't exist.
+  // This is crucial for preventing redirect loops for new users.
+  useEffect(() => {
+    const createUserProfileIfNeeded = async (user: User) => {
+      if (!firestore) return;
+      const userRef = doc(firestore, 'users', user.uid);
+      
+      try {
+        const docSnap = await getDoc(userRef);
+        if (!docSnap.exists()) {
+          // Profile doesn't exist, so create it with a default role.
+          const newUserProfile: UserProfile = {
+            email: user.email!,
+            displayName: user.displayName || user.email?.split('@')[0] || 'New User',
+            role: 'Sales Executive', // Sensible default for a new user in a CRM
+            photoURL: user.photoURL || undefined,
+            disabled: false,
+          };
+          // Use a non-blocking write. We don't need to wait for this to complete
+          // for the UI to proceed. The `useAppUser` hook will pick up the new
+          // document in real-time.
+          setDocumentNonBlocking(userRef, newUserProfile, { merge: false });
+        }
+      } catch (error) {
+        console.error("Error checking or creating user profile:", error);
+        // This error is critical and should be logged, but we don't want to
+        // block the UI. The user might be in a broken state, but at least
+        // they won't be in an infinite loop.
+      }
+    };
+
+    // Run this check only after the initial auth state has been determined.
+    if (userAuthState.user && !userAuthState.isUserLoading) {
+      createUserProfileIfNeeded(userAuthState.user);
+    }
+  }, [userAuthState.user, userAuthState.isUserLoading, firestore]);
 
   // Memoize the context value
   const contextValue = useMemo((): FirebaseContextState => {
@@ -174,3 +213,5 @@ export const useUser = (): UserHookResult => { // Renamed from useAuthUser
   const { user, isUserLoading, userError } = useFirebase(); // Leverages the main hook
   return { user, isUserLoading, userError };
 };
+
+    

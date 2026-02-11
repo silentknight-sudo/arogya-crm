@@ -17,22 +17,23 @@ import { Badge } from '@/components/ui/badge';
 import { UserProfile } from '@/lib/types';
 import { EditUserDialog } from './edit-user-dialog';
 import { Card, CardContent } from '@/components/ui/card';
-import { useAppUser } from '@/hooks/use-app-user';
+import { useAppUser, type AppUser } from '@/hooks/use-app-user';
 
 export function UserManagementClientPage() {
   const { user: currentUser } = useAppUser();
   const firestore = useFirestore();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
+  const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
 
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'), orderBy('email', 'asc'));
   }, [firestore]);
 
+  // useCollection returns the data with the `id` property included.
   const { data: users, isLoading, error } = useCollection<UserProfile>(usersQuery);
 
-  const handleEditClick = (user: UserProfile) => {
+  const handleEditClick = (user: AppUser) => {
     setSelectedUser(user);
     setIsEditDialogOpen(true);
   };
@@ -94,7 +95,7 @@ export function UserManagementClientPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleEditClick(user)}>
+                      <Button variant="ghost" size="icon" onClick={() => handleEditClick(user as AppUser)}>
                         <Pencil className="h-4 w-4" />
                         <span className="sr-only">Edit User</span>
                       </Button>
@@ -124,3 +125,5 @@ export function UserManagementClientPage() {
     </>
   );
 }
+
+    
