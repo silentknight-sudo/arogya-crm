@@ -4,6 +4,7 @@ import { AppSidebar } from "@/app/components/sidebar";
 import { AppHeader } from "@/app/components/header";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { useAppUser } from "@/hooks/use-app-user";
+import { useUser as useAuthUser } from '@/firebase'; // Import the auth user hook
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
@@ -13,19 +14,23 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user: appUser, isLoading } = useAppUser();
+  const { user: appUser, isLoading: isAppUserLoading } = useAppUser();
+  const { user: authUser, isUserLoading: isAuthUserLoading } = useAuthUser();
   const router = useRouter();
 
   useEffect(() => {
-    // If auth/profile loading is finished and there's still no user,
-    // it means they are not logged in or don't have a profile.
-    // In either case, redirect to the login page.
-    if (!isLoading && !appUser) {
+    // We are no longer loading the initial auth state, and there is no authenticated user.
+    // This is a definitive "logged out" state, so we redirect to the login page.
+    if (!isAuthUserLoading && !authUser) {
       router.replace("/");
     }
-  }, [appUser, isLoading, router]);
+  }, [authUser, isAuthUserLoading, router]);
 
-  // Show a loader while we are verifying auth and fetching the user profile.
+  // We are in a loading state if the initial auth check is running, OR if we have an
+  // authenticated user but are still fetching their complete profile from the database.
+  const isLoading = isAuthUserLoading || isAppUserLoading;
+
+  // While loading, show a spinner.
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -34,8 +39,10 @@ export default function DashboardLayout({
     );
   }
   
-  // This is an extra guard. If loading is done and there's no user,
-  // we're about to redirect. Show a loader to prevent flashing of any content.
+  // If loading is complete but we still don't have the full `appUser` object,
+  // it means the profile is likely being created for the first time. We continue
+  // to show a loader to prevent the UI from flashing or looping. The `useEffect`
+  // above will handle the redirect if the user is truly unauthenticated.
   if (!appUser) {
       return (
           <div className="flex h-screen w-full items-center justify-center">
@@ -44,7 +51,7 @@ export default function DashboardLayout({
       );
   }
 
-  // If we have a user and are not loading, render the dashboard.
+  // If we have a user and are not loading, render the full dashboard.
   return (
     <SidebarProvider>
         <AppSidebar />
