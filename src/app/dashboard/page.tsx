@@ -44,10 +44,10 @@ export default function Dashboard() {
 
     // Fetch recent 5 orders
     const ordersQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         let q = query(collection(firestore, 'orders'), orderBy('createdAt', 'desc'), limit(5));
         if (!canSeeAll) {
-          q = query(q, where('createdBy', '==', user?.uid));
+          q = query(q, where('createdBy', '==', user.uid));
         }
         return q;
     }, [firestore, user, canSeeAll]);
@@ -55,30 +55,30 @@ export default function Dashboard() {
 
     // Fetch all data for stats
     const leadsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         let q = query(collection(firestore, 'leads'));
         if (!canSeeAll) {
-          q = query(q, where('assignedTo', '==', user?.uid));
+          q = query(q, where('assignedTo', '==', user.uid));
         }
         return q;
     }, [firestore, user, canSeeAll]);
     const { data: leads, isLoading: isLoadingLeads } = useCollection<Lead>(leadsQuery);
 
     const dealsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         let q = query(collection(firestore, 'deals'));
         if (!canSeeAll) {
-          q = query(q, where('assignedTo', '==', user?.uid));
+          q = query(q, where('assignedTo', '==', user.uid));
         }
         return q;
     }, [firestore, user, canSeeAll]);
     const { data: deals, isLoading: isLoadingDeals } = useCollection<Deal>(dealsQuery);
 
     const allOrdersQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         let q = query(collection(firestore, 'orders'));
         if (!canSeeAll) {
-          q = query(q, where('createdBy', '==', user?.uid));
+          q = query(q, where('createdBy', '==', user.uid));
         }
         return q;
     }, [firestore, user, canSeeAll]);
@@ -86,10 +86,10 @@ export default function Dashboard() {
     
     // Fetch contacts to display customer names
     const contactsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         const contactsCollection = collection(firestore, 'contacts');
         if (canSeeAll) return query(contactsCollection);
-        return query(contactsCollection, where('assignedTo', '==', user?.uid));
+        return query(contactsCollection, where('assignedTo', '==', user.uid));
     }, [firestore, user, canSeeAll]);
     const { data: contacts, isLoading: isLoadingContacts } = useCollection<Contact>(contactsQuery);
 

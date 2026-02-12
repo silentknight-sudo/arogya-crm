@@ -22,31 +22,31 @@ export function AnalyticsClientPage() {
     // The current rules are user-scoped, so this will only show their own data unless rules are changed.
     // For now, we will query based on role. If they can see all, we remove the user-specific 'where' clause.
     const leadsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         const leadsCollection = collection(firestore, 'leads');
         if (canSeeAll) return query(leadsCollection);
-        return query(leadsCollection, where('assignedTo', '==', user?.uid));
+        return query(leadsCollection, where('assignedTo', '==', user.uid));
     }, [firestore, user, canSeeAll]);
 
     const dealsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         const dealsCollection = collection(firestore, 'deals');
         if (canSeeAll) return query(dealsCollection);
-        return query(dealsCollection, where('assignedTo', '==', user?.uid));
+        return query(dealsCollection, where('assignedTo', '==', user.uid));
     }, [firestore, user, canSeeAll]);
 
     const contactsQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         const contactsCollection = collection(firestore, 'contacts');
         if (canSeeAll) return query(contactsCollection);
-        return query(contactsCollection, where('assignedTo', '==', user?.uid));
+        return query(contactsCollection, where('assignedTo', '==', user.uid));
     }, [firestore, user, canSeeAll]);
 
     const ordersQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !user) return null;
         const ordersCollection = collection(firestore, 'orders');
-        if (canSeeAll || user?.role === 'Sales Executive') return query(ordersCollection);
-        return query(ordersCollection, where('createdBy', '==', user?.uid));
+        if (canSeeAll || user.role === 'Sales Executive') return query(ordersCollection);
+        return query(ordersCollection, where('createdBy', '==', user.uid));
     }, [firestore, user, canSeeAll]);
 
 
