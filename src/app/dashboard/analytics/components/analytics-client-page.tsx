@@ -2,7 +2,7 @@
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAppUser } from '@/hooks/use-app-user';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Lead, Deal, Order, Contact } from '@/lib/types';
 import { StatCard } from '@/app/components/stat-card';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -16,14 +16,39 @@ export function AnalyticsClientPage() {
     const { user } = useAppUser();
     const firestore = useFirestore();
 
-    // Note: For non-admin roles, these queries will only return data they have access to,
-    // which might be limited to their own documents. The charts will reflect this.
-    // A true multi-tenant analytics view would require more complex queries or data aggregation.
+    const canSeeAll = user?.role === 'Admin' || user?.role === 'Super Admin' || user?.role === 'Sales Manager' || user?.role === 'Finance Manager';
 
-    const leadsQuery = useMemoFirebase(() => !firestore || !user ? null : query(collection(firestore, 'users', user.uid, 'leads')), [firestore, user]);
-    const dealsQuery = useMemoFirebase(() => !firestore || !user ? null : query(collection(firestore, 'users', user.uid, 'deals')), [firestore, user]);
-    const contactsQuery = useMemoFirebase(() => !firestore || !user ? null : query(collection(firestore, 'users', user.uid, 'contacts')), [firestore, user]);
-    const ordersQuery = useMemoFirebase(() => !firestore ? null : query(collection(firestore, 'orders')), [firestore]);
+    // For managers/admins, we might want to show all data.
+    // The current rules are user-scoped, so this will only show their own data unless rules are changed.
+    // For now, we will query based on role. If they can see all, we remove the user-specific 'where' clause.
+    const leadsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        const leadsCollection = collection(firestore, 'leads');
+        if (canSeeAll) return query(leadsCollection);
+        return query(leadsCollection, where('assignedTo', '==', user?.uid));
+    }, [firestore, user, canSeeAll]);
+
+    const dealsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        const dealsCollection = collection(firestore, 'deals');
+        if (canSeeAll) return query(dealsCollection);
+        return query(dealsCollection, where('assignedTo', '==', user?.uid));
+    }, [firestore, user, canSeeAll]);
+
+    const contactsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        const contactsCollection = collection(firestore, 'contacts');
+        if (canSeeAll) return query(contactsCollection);
+        return query(contactsCollection, where('assignedTo', '==', user?.uid));
+    }, [firestore, user, canSeeAll]);
+
+    const ordersQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        const ordersCollection = collection(firestore, 'orders');
+        if (canSeeAll || user?.role === 'Sales Executive') return query(ordersCollection);
+        return query(ordersCollection, where('createdBy', '==', user?.uid));
+    }, [firestore, user, canSeeAll]);
+
 
     const { data: leads, isLoading: isLoadingLeads } = useCollection<Lead>(leadsQuery);
     const { data: deals, isLoading: isLoadingDeals } = useCollection<Deal>(dealsQuery);
@@ -42,13 +67,18 @@ export function AnalyticsClientPage() {
     }, [leads]);
     
     const dealStageData = useMemo(() => {
-        if (!deals) return [];
+        if (!deals || deals.length === 0) return [];
         const stageOrder = ['Inquiry', 'Consultation', 'Negotiation', 'Closed'];
+        const stageCounts = deals.reduce((acc, deal) => {
+            acc[deal.stage] = (acc[deal.stage] || 0) + 1;
+            return acc;
+        }, {} as Record<string, number>);
+
         return stageOrder.map((stage, i) => ({
-            value: deals.filter(d => d.stage === stage).length,
+            value: stageCounts[stage] || 0,
             name: stage,
             fill: `var(--color-chart-${i + 1})`,
-        })).filter(d => d.value > 0);
+        }));
     }, [deals]);
 
     const totalRevenue = useMemo(() => {

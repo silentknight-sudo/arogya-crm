@@ -38,8 +38,14 @@ import { Calendar as CalendarIcon, Loader2, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { Account, Contact, Product } from '@/lib/types';
+import { Contact, Product } from '@/lib/types';
 import { Separator } from '@/components/ui/separator';
+
+const orderItemSchema = z.object({
+  productId: z.string().min(1, 'Product is required'),
+  quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
+  price: z.coerce.number().min(0, 'Price cannot be negative'),
+});
 
 const orderSchema = z.object({
   customerId: z.string().min(1, { message: 'Please select a customer' }),
@@ -47,11 +53,7 @@ const orderSchema = z.object({
     required_error: 'An order date is required.',
   }),
   status: z.enum(['Placed', 'Shipped', 'Delivered', 'Cancelled']),
-  items: z.array(z.object({
-    productId: z.string().min(1, 'Product is required'),
-    quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
-    price: z.coerce.number().min(0, 'Price cannot be negative'),
-  })).min(1, 'Please add at least one item to the order'),
+  items: z.array(orderItemSchema).min(1, 'Please add at least one item to the order'),
 });
 
 type AddOrderDialogProps = {
@@ -77,10 +79,22 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "items"
   });
+
+  const watchedItems = form.watch('items');
+
+  useEffect(() => {
+    watchedItems.forEach((item, index) => {
+        const selectedProduct = products.find(p => p.id === item.productId);
+        if (selectedProduct && selectedProduct.price !== item.price) {
+            form.setValue(`items.${index}.price`, selectedProduct.price, { shouldValidate: true });
+        }
+    });
+  }, [watchedItems, products, form]);
+
 
   const handleOpenChange = (isOpen: boolean) => {
     if (isSubmitting) return;
@@ -214,13 +228,7 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
             
             <div className="space-y-4">
               <h3 className="text-lg font-medium">Order Items</h3>
-              {fields.map((field, index) => {
-                const selectedProduct = products.find(p => p.id === form.watch(`items.${index}.productId`));
-                if (selectedProduct) {
-                    form.setValue(`items.${index}.price`, selectedProduct.price, { shouldValidate: true });
-                }
-
-                return (
+              {fields.map((field, index) => (
                   <div key={field.id} className="grid grid-cols-12 gap-x-4 gap-y-2 items-start p-3 border rounded-md relative">
                     <div className="col-span-12 md:col-span-5">
                       <FormField
@@ -269,7 +277,7 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
                             <FormItem>
                                 <FormLabel className="sr-only">Price</FormLabel>
                                 <FormControl>
-                                <Input type="number" placeholder="Price" {...field} />
+                                <Input type="number" placeholder="Price" {...field} readOnly className="bg-muted"/>
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -282,8 +290,8 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
                       </Button>
                     </div>
                   </div>
-                );
-              })}
+                )
+              )}
                <FormMessage>{form.formState.errors.items?.root?.message}</FormMessage>
 
               <Button
@@ -316,4 +324,3 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
     </Dialog>
   );
 }
-    

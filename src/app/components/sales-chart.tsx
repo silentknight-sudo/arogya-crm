@@ -8,13 +8,6 @@ import {
   ChartTooltipContent,
 } from '@/components/ui/chart';
 
-const chartData = [
-  { stage: 'Inquiry', value: 186 },
-  { stage: 'Consult', value: 120 },
-  { stage: 'Negotiate', value: 90 },
-  { stage: 'Closed', value: 50 },
-];
-
 const chartConfig = {
   value: {
     label: 'Deals',
@@ -22,11 +15,15 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function SalesChart() {
+interface SalesChartProps {
+    data: { stage: string; value: number }[];
+}
+
+export function SalesChart({ data }: SalesChartProps) {
   return (
     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
       <ResponsiveContainer width="100%" height={250}>
-        <BarChart accessibilityLayer data={chartData} margin={{ top: 20, right: 20, bottom: 20, left: -10 }}>
+        <BarChart accessibilityLayer data={data} margin={{ top: 20, right: 20, bottom: 20, left: -10 }}>
           <XAxis
             dataKey="stage"
             stroke="hsl(var(--muted-foreground))"
