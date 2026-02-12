@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useFirestore, useAppUser, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { useAppUser } from '@/hooks/use-app-user';
 import { doc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import {
