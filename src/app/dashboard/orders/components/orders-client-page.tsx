@@ -46,12 +46,6 @@ export function OrdersClientPage() {
   const { data: contacts, isLoading: isLoadingContacts, error: contactsError } = useCollection<Contact>(contactsQuery);
   const { data: products, isLoading: isLoadingProducts, error: productsError } = useCollection<Product>(productsQuery);
 
-  const getContactName = (contactId: string) => {
-    if (!contacts) return '...';
-    const contact = contacts.find(c => c.id === contactId);
-    return contact ? `${contact.firstName} ${contact.lastName}` : 'N/A';
-  }
-
   const isLoading = isLoadingOrders || isLoadingContacts || isLoadingProducts;
   const error = ordersError || contactsError || productsError;
   const canAdd = user?.role === 'Sales Executive' || user?.role === 'Sales Manager' || user?.role === 'Admin' || user?.role === 'Super Admin';
@@ -103,7 +97,7 @@ export function OrdersClientPage() {
                     <TableCell>
                         <div className="font-medium text-xs">{order.id}</div>
                     </TableCell>
-                    <TableCell>{getContactName(order.customerId)}</TableCell>
+                    <TableCell>{order.customerName || 'N/A'}</TableCell>
                     <TableCell>{formatDate(order.orderDate)}</TableCell>
                     <TableCell>
                         <Badge variant="secondary">{order.status}</Badge>

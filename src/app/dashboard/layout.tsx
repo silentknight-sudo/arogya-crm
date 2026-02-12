@@ -15,28 +15,19 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { user: appUser, isLoading: isAppUserLoading } = useAppUser();
-  const { user: authUser, isUserLoading: isAuthUserLoading } = useAuthUser();
+  const { user: authUser, isUserLoading: isAuthUserLoadingFromAuth } = useAuthUser();
   const router = useRouter();
 
   useEffect(() => {
-    // This effect handles definitively logged-out users.
-    // If the initial auth check is done AND there is no authUser,
-    // then we are certain the user is logged out.
-    if (!isAuthUserLoading && !authUser) {
+    // Redirect if the initial auth check is complete and there's no user.
+    if (!isAuthUserLoadingFromAuth && !authUser) {
       router.replace("/");
     }
-  }, [authUser, isAuthUserLoading, router]);
+  }, [authUser, isAuthUserLoadingFromAuth, router]);
 
-  // Determine the overall loading state. We are loading if:
-  // 1. The initial Firebase Auth check is running.
-  // 2. We have an authenticated user, but we are still fetching their profile from Firestore.
-  const isLoading = isAuthUserLoading || isAppUserLoading;
-
-  // While loading, or if we have an authUser but are still waiting for the
-  // full appUser profile (which includes the role), show a full-screen spinner.
-  // This prevents the redirect loop by ensuring we don't try to render the dashboard
-  // with incomplete user data.
-  if (isLoading || !appUser || !appUser.role) {
+  // isAppUserLoading from useAppUser already combines auth and profile loading states.
+  // We also need to ensure we don't render until we have a role, which indicates a complete profile.
+  if (isAppUserLoading || !appUser?.role) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -44,7 +35,7 @@ export default function DashboardLayout({
     );
   }
 
-  // If loading is complete and we have the full `appUser` object, render the dashboard.
+  // If loading is complete, we must have an appUser with a role, so render the dashboard.
   return (
     <SidebarProvider>
         <AppSidebar />

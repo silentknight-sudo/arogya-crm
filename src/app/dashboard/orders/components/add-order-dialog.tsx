@@ -79,7 +79,7 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
     },
   });
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "items"
   });
@@ -113,13 +113,25 @@ export function AddOrderDialog({ open, onOpenChange, contacts, products }: AddOr
       });
       return;
     };
-    setIsSubmitting(true);
+    
+    const selectedContact = contacts.find(c => c.id === values.customerId);
+    if (!selectedContact) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Could not find the selected customer.",
+        });
+        return;
+    }
 
+    setIsSubmitting(true);
     const totalAmount = values.items.reduce((acc, item) => acc + (item.quantity * item.price), 0);
     const ordersCollection = collection(firestore, 'orders');
     
     addDocumentNonBlocking(ordersCollection, {
       ...values,
+      customerName: `${selectedContact.firstName} ${selectedContact.lastName}`,
+      customerEmail: selectedContact.email,
       orderDate: Timestamp.fromDate(values.orderDate),
       totalAmount,
       currency: 'INR',

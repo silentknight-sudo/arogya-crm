@@ -79,6 +79,8 @@ export type Product = {
 export type Order = {
   id: string;
   customerId: string; // Contact ID
+  customerName: string;
+  customerEmail: string;
   orderDate: Timestamp;
   totalAmount: number;
   status: 'Placed' | 'Shipped' | 'Delivered' | 'Cancelled';

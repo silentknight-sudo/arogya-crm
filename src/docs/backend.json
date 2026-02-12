@@ -1,0 +1,678 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user in the ArogyaCRM system.",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name."
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role in the system.",
+          "enum": [
+            "Super Admin",
+            "Admin",
+            "Sales Manager",
+            "Sales Executive",
+            "Marketing Manager",
+            "Customer Support Agent",
+            "Finance Manager",
+            "Inventory Manager"
+          ]
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL of the user's profile photo.",
+          "format": "uri"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Indicates if the user account is disabled."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role"
+      ]
+    },
+    "Lead": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Lead",
+      "type": "object",
+      "description": "Represents a lead in the sales process.",
+      "properties": {
+        "firstName": {
+          "type": "string",
+          "description": "Lead's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Lead's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Lead's email address.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Lead's phone number."
+        },
+        "source": {
+          "type": "string",
+          "description": "Source of the lead (e.g., Web Form, Advertisement)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the lead (e.g., New, Contacted, Qualified)."
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Lead). The user ID to which the lead is assigned."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the lead was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the lead was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName",
+        "email",
+        "source",
+        "status",
+        "assignedTo"
+      ]
+    },
+    "Contact": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Contact",
+      "type": "object",
+      "description": "Represents a contact in the CRM system.",
+      "properties": {
+        "firstName": {
+          "type": "string",
+          "description": "Contact's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Contact's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Contact's email address.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact's phone number."
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Reference to Account. (Relationship: Account 1:N Contact). The account ID to which the contact is associated."
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Contact). The user ID to which the contact is assigned."
+        },
+        "tags": {
+          "type": "array",
+          "description": "References to Tags. (Relationship: Tag N:N Contact)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the contact was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the contact was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "firstName",
+        "lastName",
+        "email",
+        "accountId",
+        "assignedTo"
+      ]
+    },
+    "Account": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Account",
+      "type": "object",
+      "description": "Represents an account (company or individual) in the CRM system.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the account."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of account (e.g., Distributor, Retailer, Doctor)."
+        },
+        "website": {
+          "type": "string",
+          "description": "Account's website URL.",
+          "format": "uri"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Account's phone number."
+        },
+        "address": {
+          "type": "string",
+          "description": "Account's address."
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Account). The user ID to which the account is assigned."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "assignedTo"
+      ]
+    },
+    "Deal": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Deal",
+      "type": "object",
+      "description": "Represents a deal or opportunity in the sales pipeline.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the deal."
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Reference to Account. (Relationship: Account 1:N Deal). The account ID associated with the deal."
+        },
+        "stage": {
+          "type": "string",
+          "description": "Current stage of the deal (e.g., Inquiry, Consultation, Negotiation, Closed)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Potential value of the deal."
+        },
+        "closeDate": {
+          "type": "string",
+          "description": "Expected close date of the deal.",
+          "format": "date-time"
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Deal). The user ID to which the deal is assigned."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the deal was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the deal was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "accountId",
+        "stage",
+        "amount",
+        "closeDate",
+        "assignedTo"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product in the Ayurvedic supplement catalog.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the product."
+        },
+        "batchNumber": {
+          "type": "string",
+          "description": "Batch number of the product."
+        },
+        "expiryDate": {
+          "type": "string",
+          "description": "Expiry date of the product.",
+          "format": "date-time"
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the product."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Number of items in stock."
+        },
+        "pricingTier": {
+          "type": "string",
+          "description": "Pricing tier of the product (e.g., Retail, Wholesale, Distributor)."
+        },
+        "ingredientNotes": {
+          "type": "string",
+          "description": "Notes on the ingredients of the product."
+        },
+        "complianceNotes": {
+          "type": "string",
+          "description": "Notes on the compliance of the product."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The user ID of the user who created the product."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the product was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the product was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "batchNumber",
+        "expiryDate",
+        "price",
+        "pricingTier",
+        "createdBy"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer order.",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Contact. (Relationship: Contact 1:N Order). The ID of the customer who placed the order."
+        },
+        "customerName": {
+            "type": "string",
+            "description": "Denormalized full name of the customer for display purposes."
+        },
+        "customerEmail": {
+            "type": "string",
+            "description": "Denormalized email of the customer for display purposes."
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "Date when the order was placed.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total amount of the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the order (e.g., Placed, Shipped, Delivered)."
+        },
+        "discount": {
+          "type": "number",
+          "description": "Discount applied to the order."
+        },
+        "gst": {
+          "type": "number",
+          "description": "GST applied to the order."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency of the order."
+        },
+        "invoicePDF": {
+          "type": "string",
+          "description": "Link to the invoice PDF.",
+          "format": "uri"
+        },
+        "items": {
+          "type": "array",
+          "description": "Line items for the order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "quantity": { "type": "number" },
+              "price": { "type": "number" }
+            },
+            "required": ["productId", "quantity", "price"]
+          }
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The user ID of the user who created the order."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the order was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the order was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerId",
+        "customerName",
+        "customerEmail",
+        "orderDate",
+        "totalAmount",
+        "status",
+        "currency",
+        "items",
+        "createdBy"
+      ]
+    },
+    "Ticket": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Ticket",
+      "type": "object",
+      "description": "Represents a customer support ticket.",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "Reference to Contact. (Relationship: Contact 1:N Ticket). The ID of the customer who created the ticket."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject of the ticket."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the ticket."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the ticket (e.g., Open, In Progress, Closed)."
+        },
+        "priority": {
+          "type": "string",
+          "description": "Priority of the ticket (e.g., High, Medium, Low)."
+        },
+        "assignedTo": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Ticket). The user ID to which the ticket is assigned. Can be unassigned on creation."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The user ID of the user who created the ticket."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the ticket was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the ticket was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerId",
+        "subject",
+        "description",
+        "status",
+        "priority",
+        "createdBy"
+      ]
+    },
+    "Tag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tag",
+      "type": "object",
+      "description": "Represents a tag for categorizing contacts.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the tag."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the tag."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "The user ID of the user who created the tag."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp of when the tag was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of when the tag was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "createdBy"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "google.com"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Managed by Super Admins.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/leads/{leadId}",
+        "definition": {
+          "entityName": "Lead",
+          "schema": {
+            "$ref": "#/backend/entities/Lead"
+          },
+          "description": "Stores leads associated with a specific user. Includes denormalized 'assignedTo' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user to whom the lead is assigned."
+            },
+            {
+              "name": "leadId",
+              "description": "The unique identifier of the lead."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/contacts/{contactId}",
+        "definition": {
+          "entityName": "Contact",
+          "schema": {
+            "$ref": "#/backend/entities/Contact"
+          },
+          "description": "Stores contacts associated with a specific user. Includes denormalized 'assignedTo' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user to whom the contact is assigned."
+            },
+            {
+              "name": "contactId",
+              "description": "The unique identifier of the contact."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/accounts/{accountId}",
+        "definition": {
+          "entityName": "Account",
+          "schema": {
+            "$ref": "#/backend/entities/Account"
+          },
+          "description": "Stores accounts associated with a specific user. Includes denormalized 'assignedTo' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user to whom the account is assigned."
+            },
+            {
+              "name": "accountId",
+              "description": "The unique identifier of the account."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/deals/{dealId}",
+        "definition": {
+          "entityName": "Deal",
+          "schema": {
+            "$ref": "#/backend/entities/Deal"
+          },
+          "description": "Stores deals associated with a specific user. Includes denormalized 'assignedTo' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user to whom the deal is assigned."
+            },
+            {
+              "name": "dealId",
+              "description": "The unique identifier of the deal."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product information.  No denormalized authorization data is needed here, as access is typically less restrictive.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier of the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores order information. Orders do not have user assignments, they are global in scope.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier of the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tickets/{ticketId}",
+        "definition": {
+          "entityName": "Ticket",
+          "schema": {
+            "$ref": "#/backend/entities/Ticket"
+          },
+          "description": "Stores customer support tickets. Tickets are global and can be queried by support agents.",
+          "params": [
+            {
+              "name": "ticketId",
+              "description": "The unique identifier of the ticket."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tags/{tagId}",
+        "definition": {
+          "entityName": "Tag",
+          "schema": {
+            "$ref": "#/backend/entities/Tag"
+          },
+          "description": "Stores tag information.  Tags are global in scope, so not user specific.",
+          "params": [
+            {
+              "name": "tagId",
+              "description": "The unique identifier of the tag."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support ArogyaCRM's requirements for role-based access, lead/contact/deal management, product/inventory/order management, marketing automation, and customer support. The structure prioritizes authorization independence, clarity, and scalability.\n\n**Authorization Independence:**  The design denormalizes authorization data (specifically the `assignedTo` field in entities like Leads, Contacts, Accounts, and Deals) to avoid `get()` calls in security rules. This allows atomic operations (transactions/batches) and simplifies security rules.\n\n**Structural Segregation:** Data with different security requirements is separated into different collections, promoting a homogeneous security posture and making rules easier to manage.  For example, user data is stored separately from product data.\n\n**Access Modeling:**  Path-based ownership is used where applicable (`/users/{userId}/...`) to represent User 1:N relationships.  The Membership Map pattern is not required given the 1:N relationships enforced. Global roles are handled through the presence of a User document in the `/users/{userId}` collection, which can be checked in security rules.\n\n**QAPs (Rules are not Filters):**  The structure facilitates secure `list` operations by ensuring that security rules can authorize access based on the path and denormalized authorization data.  For example, listing Leads under a specific assigned user is secured by the path `/users/{userId}/leads/{leadId}` and checking `request.auth.uid == userId` in the security rule. This ensures the listing is secured and the rules are not used as filters.\n\n**Invariants:** The structure supports ownership integrity through the use of `assignedTo` fields. Timestamps (`createdAt`, `updatedAt`) can be enforced via security rules on document creation and updates. Denormalized data (`assignedTo`) can be enforced via onCreate and onUpdate cloud functions."
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { useAppUser } from '@/hooks/use-app-user';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { Lead, Deal, Order, Contact } from '@/lib/types';
 import { StatCard } from '@/app/components/stat-card';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -16,38 +16,26 @@ export function AnalyticsClientPage() {
     const { user } = useAppUser();
     const firestore = useFirestore();
 
-    const canSeeAll = user?.role === 'Admin' || user?.role === 'Super Admin' || user?.role === 'Sales Manager' || user?.role === 'Finance Manager';
-
-    // For managers/admins, we might want to show all data.
-    // The current rules are user-scoped, so this will only show their own data unless rules are changed.
-    // For now, we will query based on role. If they can see all, we remove the user-specific 'where' clause.
     const leadsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        const leadsCollection = collection(firestore, 'leads');
-        if (canSeeAll) return query(leadsCollection);
-        return query(leadsCollection, where('assignedTo', '==', user.uid));
-    }, [firestore, user, canSeeAll]);
+        return query(collection(firestore, 'users', user.uid, 'leads'));
+    }, [firestore, user]);
 
     const dealsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        const dealsCollection = collection(firestore, 'deals');
-        if (canSeeAll) return query(dealsCollection);
-        return query(dealsCollection, where('assignedTo', '==', user.uid));
-    }, [firestore, user, canSeeAll]);
+        return query(collection(firestore, 'users', user.uid, 'deals'));
+    }, [firestore, user]);
 
     const contactsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        const contactsCollection = collection(firestore, 'contacts');
-        if (canSeeAll) return query(contactsCollection);
-        return query(contactsCollection, where('assignedTo', '==', user.uid));
-    }, [firestore, user, canSeeAll]);
+        return query(collection(firestore, 'users', user.uid, 'contacts'));
+    }, [firestore, user]);
 
     const ordersQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        const ordersCollection = collection(firestore, 'orders');
-        if (canSeeAll || user.role === 'Sales Executive') return query(ordersCollection);
-        return query(ordersCollection, where('createdBy', '==', user.uid));
-    }, [firestore, user, canSeeAll]);
+        if (!firestore) return null;
+        // This query remains global as per the data model
+        return query(collection(firestore, 'orders'));
+    }, [firestore]);
 
 
     const { data: leads, isLoading: isLoadingLeads } = useCollection<Lead>(leadsQuery);

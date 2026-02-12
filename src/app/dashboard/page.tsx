@@ -31,8 +31,8 @@ import { StatCard } from '@/app/components/stat-card';
 import { SalesChart } from '@/app/components/sales-chart';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, limit, where } from 'firebase/firestore';
-import { Order, Lead, Deal, Contact } from '@/lib/types';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { Order, Lead, Deal } from '@/lib/types';
 import { useAppUser } from '@/hooks/use-app-user';
 import { useMemo } from 'react';
 
@@ -40,69 +40,31 @@ export default function Dashboard() {
     const { user } = useAppUser();
     const firestore = useFirestore();
 
-    const canSeeAll = user?.role === 'Admin' || user?.role === 'Super Admin' || user?.role === 'Sales Manager' || user?.role === 'Finance Manager';
-
-    // Fetch recent 5 orders
+    // Fetch recent 5 orders (global collection)
     const ordersQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        let q = query(collection(firestore, 'orders'), orderBy('createdAt', 'desc'), limit(5));
-        if (!canSeeAll) {
-          q = query(q, where('createdBy', '==', user.uid));
-        }
-        return q;
-    }, [firestore, user, canSeeAll]);
+        if (!firestore) return null;
+        return query(collection(firestore, 'orders'), orderBy('createdAt', 'desc'), limit(5));
+    }, [firestore]);
     const { data: recentOrders, isLoading: isLoadingOrders } = useCollection<Order>(ordersQuery);
 
-    // Fetch all data for stats
+    // Fetch user-specific data for stats
     const leadsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        let q = query(collection(firestore, 'leads'));
-        if (!canSeeAll) {
-          q = query(q, where('assignedTo', '==', user.uid));
-        }
-        return q;
-    }, [firestore, user, canSeeAll]);
+        return query(collection(firestore, 'users', user.uid, 'leads'));
+    }, [firestore, user]);
     const { data: leads, isLoading: isLoadingLeads } = useCollection<Lead>(leadsQuery);
 
     const dealsQuery = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        let q = query(collection(firestore, 'deals'));
-        if (!canSeeAll) {
-          q = query(q, where('assignedTo', '==', user.uid));
-        }
-        return q;
-    }, [firestore, user, canSeeAll]);
+        return query(collection(firestore, 'users', user.uid, 'deals'));
+    }, [firestore, user]);
     const { data: deals, isLoading: isLoadingDeals } = useCollection<Deal>(dealsQuery);
 
     const allOrdersQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        let q = query(collection(firestore, 'orders'));
-        if (!canSeeAll) {
-          q = query(q, where('createdBy', '==', user.uid));
-        }
-        return q;
-    }, [firestore, user, canSeeAll]);
+        if (!firestore) return null;
+        return query(collection(firestore, 'orders'));
+    }, [firestore]);
     const { data: allOrders, isLoading: isLoadingAllOrders } = useCollection<Order>(allOrdersQuery);
-    
-    // Fetch contacts to display customer names
-    const contactsQuery = useMemoFirebase(() => {
-        if (!firestore || !user) return null;
-        const contactsCollection = collection(firestore, 'contacts');
-        if (canSeeAll) return query(contactsCollection);
-        return query(contactsCollection, where('assignedTo', '==', user.uid));
-    }, [firestore, user, canSeeAll]);
-    const { data: contacts, isLoading: isLoadingContacts } = useCollection<Contact>(contactsQuery);
-
-    const getContactName = (contactId: string) => {
-        if (!contacts) return '...';
-        const contact = contacts.find(c => c.id === contactId);
-        return contact ? `${contact.firstName} ${contact.lastName}` : 'N/A';
-    }
-     const getContactEmail = (contactId: string) => {
-        if (!contacts) return '...';
-        const contact = contacts.find(c => c.id === contactId);
-        return contact ? contact.email : 'N/A';
-    }
 
     const totalRevenue = useMemo(() => {
         if (!allOrders) return 0;
@@ -128,7 +90,7 @@ export default function Dashboard() {
         }));
     }, [deals]);
 
-    const isLoading = isLoadingLeads || isLoadingDeals || isLoadingAllOrders || isLoadingOrders || isLoadingContacts;
+    const isLoading = isLoadingLeads || isLoadingDeals || isLoadingAllOrders || isLoadingOrders;
 
   return (
     <div className="flex flex-1 flex-col gap-4 md:gap-8">
@@ -142,13 +104,13 @@ export default function Dashboard() {
         <StatCard
           title="New Leads"
           value={isLoading ? "..." : String(leads?.length ?? 0)}
-          description="Total leads in the system"
+          description="Your total leads"
           icon={<Users className="h-4 w-4 text-muted-foreground" />}
         />
         <StatCard
           title="Deals Closed"
           value={isLoading ? "..." : String(dealsClosed)}
-          description="All-time closed deals"
+          description="Your closed deals"
           icon={<Handshake className="h-4 w-4 text-muted-foreground" />}
         />
         <StatCard
@@ -164,7 +126,7 @@ export default function Dashboard() {
             <div className="grid gap-2">
               <CardTitle className="font-headline">Recent Transactions</CardTitle>
               <CardDescription>
-                Your most recent sales.
+                Most recent sales across the company.
               </CardDescription>
             </div>
             <Button asChild size="sm" className="ml-auto gap-1">
@@ -198,9 +160,9 @@ export default function Dashboard() {
                     recentOrders.map(order => (
                         <TableRow key={order.id}>
                             <TableCell>
-                                <div className="font-medium">{getContactName(order.customerId)}</div>
+                                <div className="font-medium">{order.customerName}</div>
                                 <div className="hidden text-sm text-muted-foreground md:inline">
-                                {getContactEmail(order.customerId)}
+                                {order.customerEmail}
                                 </div>
                             </TableCell>
                             <TableCell className="hidden xl:table-cell">
@@ -229,9 +191,9 @@ export default function Dashboard() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Sales Pipeline</CardTitle>
+            <CardTitle className="font-headline">Your Sales Pipeline</CardTitle>
             <CardDescription>
-              Your current deal distribution.
+              Distribution of your personal deals.
             </CardDescription>
           </CardHeader>
           <CardContent>
