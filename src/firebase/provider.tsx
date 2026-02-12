@@ -72,7 +72,8 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
     if (!auth) { // If no Auth service instance, cannot determine user state
-      setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+      const error = new Error("Firebase Authentication service is not available. This is likely due to a configuration error. Check the console for more details.");
+      setUserAuthState({ user: null, isUserLoading: false, userError: error });
       return;
     }
 

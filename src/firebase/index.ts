@@ -6,20 +6,25 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore'
 
 export function initializeFirebase() {
-  if (!getApps().length) {
-    const firebaseApp = initializeApp(firebaseConfig);
-    return getSdks(firebaseApp);
+  try {
+    const firebaseApp = !getApps().length
+      ? initializeApp(firebaseConfig)
+      : getApp();
+
+    return {
+      firebaseApp,
+      auth: getAuth(firebaseApp),
+      firestore: getFirestore(firebaseApp)
+    };
+  } catch (e: any) {
+    console.error("FATAL: Could not initialize Firebase. Please check your .env file and Firebase project settings.", e);
+    // Return dummy objects to prevent app from crashing on destructure
+    return {
+        firebaseApp: null,
+        auth: null,
+        firestore: null,
+    } as any;
   }
-
-  return getSdks(getApp());
-}
-
-export function getSdks(firebaseApp: FirebaseApp) {
-  return {
-    firebaseApp,
-    auth: getAuth(firebaseApp),
-    firestore: getFirestore(firebaseApp)
-  };
 }
 
 export * from './provider';

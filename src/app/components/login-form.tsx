@@ -10,6 +10,7 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { firebaseConfig } from '@/firebase/config';
 
 export function LoginForm() {
   const router = useRouter();
@@ -27,21 +28,37 @@ export function LoginForm() {
     }
   }, [user, isUserLoading, router]);
 
+  const checkFirebaseConfig = () => {
+    // Check if the config values are still placeholders
+    if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('your-api-key')) {
+        setError('Firebase is not configured. Please add your project keys to the .env file.');
+        return false;
+    }
+    return true;
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
     setIsSubmitting(true);
     setError(null);
+    
+    if (!checkFirebaseConfig()) {
+        setIsSubmitting(false);
+        return;
+    }
+
     try {
         await initiateEmailSignIn(auth, email, password);
         // On success, the onAuthStateChanged listener in FirebaseProvider will trigger the redirect.
     } catch (e: any) {
+        console.error("Login Error:", e); // For debugging
         if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
             setError('Invalid email or password. Please try again.');
         } else if (e.code === 'auth/invalid-api-key') {
-            setError('Firebase configuration error. Please check your environment variables.');
+            setError('Firebase configuration error. Please check your .env file.');
         } else {
-            setError('An unexpected error occurred during login.');
+            setError('An unexpected error occurred during login. Please check the console for details.');
         }
         setIsSubmitting(false);
     }
@@ -51,12 +68,22 @@ export function LoginForm() {
     if (!auth) return;
     setIsSubmitting(true);
     setError(null);
+
+    if (!checkFirebaseConfig()) {
+        setIsSubmitting(false);
+        return;
+    }
+
     try {
         await initiateGoogleSignIn(auth);
     } catch (e: any) {
-        if (e.code === 'auth/invalid-api-key') {
-            setError('Firebase configuration error. Please check your environment variables.');
-        } else {
+        console.error("Google Login Error:", e); // For debugging
+        if (e.code === 'auth/invalid-api-key' || (e.message && e.message.includes('API key'))) {
+            setError('Firebase configuration error. Please check your .env file.');
+        } else if (e.code === 'auth/popup-closed-by-user') {
+            // This is not really an error, so we just stop submitting.
+        }
+        else {
             setError('Failed to sign in with Google. Please try again.');
         }
         setIsSubmitting(false);
@@ -81,6 +108,7 @@ export function LoginForm() {
             description: `If an account exists for ${email}, a password reset link has been sent.`,
         });
     } catch (error) {
+        console.error("Password Reset Error:", error);
         toast({
             variant: "destructive",
             title: "Error",
