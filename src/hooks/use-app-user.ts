@@ -4,6 +4,7 @@ import { useUser as useAuthUser, useFirestore, useDoc, useMemoFirebase } from '@
 import { doc } from 'firebase/firestore';
 import { UserProfile } from '@/lib/types';
 import type { User } from 'firebase/auth';
+import { useMemo } from 'react';
 
 // The `WithId` utility will add the `id` field.
 export type AppUser = User & UserProfile & { id: string };
@@ -28,10 +29,14 @@ export function useAppUser(): UseAppUserResult {
 
   const isLoading = isAuthUserLoading || (!!authUser && isProfileLoading);
   
-  // The user profile from `useDoc` already has the `id`.
-  const user = authUser && userProfile ? { ...authUser, ...userProfile } : null;
+  // Memoize the merged user object to prevent re-renders in consuming components.
+  const user = useMemo(() => {
+    if (authUser && userProfile) {
+      // The user profile from `useDoc` already has the `id`.
+      return { ...authUser, ...userProfile };
+    }
+    return null;
+  }, [authUser, userProfile]);
 
   return { user: user as AppUser | null, isLoading, error: authError || profileError };
 }
-
-    
