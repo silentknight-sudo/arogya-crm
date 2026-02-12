@@ -38,6 +38,8 @@ export function LoginForm() {
     } catch (e: any) {
         if (e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') {
             setError('Invalid email or password. Please try again.');
+        } else if (e.code === 'auth/invalid-api-key') {
+            setError('Firebase configuration error. Please check your environment variables.');
         } else {
             setError('An unexpected error occurred during login.');
         }
@@ -52,7 +54,11 @@ export function LoginForm() {
     try {
         await initiateGoogleSignIn(auth);
     } catch (e: any) {
-        setError('Failed to sign in with Google. Please try again.');
+        if (e.code === 'auth/invalid-api-key') {
+            setError('Firebase configuration error. Please check your environment variables.');
+        } else {
+            setError('Failed to sign in with Google. Please try again.');
+        }
         setIsSubmitting(false);
     }
   };
