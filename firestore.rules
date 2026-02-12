@@ -29,33 +29,32 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Safely gets the role of the currently signed-in user.
+    // Returns null if the user document doesn't exist or has no role.
+    function getRequestingUserRole() {
+      let userDocPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      // Use exists() to prevent errors on new user creation before their doc is created.
+      return exists(userDocPath) ? get(userDocPath).data.get('role', null) : null;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function getUserRole() {
-      // Use .get() to safely access the role property, returning null if it doesn't exist.
-      return getUserData().get('role', null);
-    }
-
     function isSuperAdmin() {
-      return isSignedIn() && getUserRole() == 'Super Admin';
+      return isSignedIn() && getRequestingUserRole() == 'Super Admin';
     }
 
     function isAdmin() {
-      return isSignedIn() && (getUserRole() == 'Admin' || isSuperAdmin());
+      return isSignedIn() && (getRequestingUserRole() == 'Admin' || isSuperAdmin());
     }
 
     function isSalesManager() {
-      return isSignedIn() && (getUserRole() == 'Sales Manager' || isAdmin());
+      return isSignedIn() && (getRequestingUserRole() == 'Sales Manager' || isAdmin());
     }
 
     function isSalesExecutive() {
-      return isSignedIn() && getUserRole() == 'Sales Executive';
+      return isSignedIn() && getRequestingUserRole() == 'Sales Executive';
     }
 
     function isSales() {
@@ -63,19 +62,19 @@ service cloud.firestore {
     }
 
     function isMarketingManager() {
-        return isSignedIn() && (getUserRole() == 'Marketing Manager' || isAdmin());
+        return isSignedIn() && (getRequestingUserRole() == 'Marketing Manager' || isAdmin());
     }
 
     function isCustomerSupportAgent() {
-        return isSignedIn() && (getUserRole() == 'Customer Support Agent' || isAdmin());
+        return isSignedIn() && (getRequestingUserRole() == 'Customer Support Agent' || isAdmin());
     }
     
     function isFinanceManager() {
-      return isSignedIn() && (getUserRole() == 'Finance Manager' || isAdmin());
+      return isSignedIn() && (getRequestingUserRole() == 'Finance Manager' || isAdmin());
     }
 
     function isInventoryManager() {
-        return isSignedIn() && (getUserRole() == 'Inventory Manager' || isAdmin());
+        return isSignedIn() && (getRequestingUserRole() == 'Inventory Manager' || isAdmin());
     }
 
     // Data validation functions
@@ -150,9 +149,8 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      // Finance Managers and Admins see all. Sales roles can also list orders.
-      allow list: if isFinanceManager() || isSales();
-      allow get: if isFinanceManager() || (isSales() && resource.data.createdBy == request.auth.uid);
+      // Allow list access to all roles that need it based on UI.
+      allow list, get: if isFinanceManager() || isSales() || isCustomerSupportAgent() || isInventoryManager() || isMarketingManager();
       // Sales roles can create orders.
       allow create: if isSales() && isCreator();
       // Finance can update anything. Sales can update but cannot approve/change discounts.
